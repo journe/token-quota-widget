@@ -92,6 +92,8 @@ data class QuotaSnapshot(
 sealed interface QuotaLoadState {
     data object Loading : QuotaLoadState
 
+    data object Success : QuotaLoadState
+
     data class Error(
         val message: String,
     ) : QuotaLoadState

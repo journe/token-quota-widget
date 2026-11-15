@@ -89,11 +89,11 @@
 - Produces: `class QuotaRepository(private val providers: Map<ProviderType, QuotaProvider>)`
 - Produces: `suspend fun refreshAll(config: WidgetConfig): List<QuotaSnapshot>`
 
-- [ ] **Step 1: 写失败测试**：定义 `FakeQuotaProvider`；覆盖“成功与失败混合时保留配置顺序”、“disabled provider 不请求”、“未知 type 返回 ERROR”。
-- [ ] **Step 2: 运行确认失败**：执行 `.\gradlew.bat test --tests "com.tokenquota.widget.data.QuotaRepositoryTest"`，预期缺少仓库类型。
-- [ ] **Step 3: 实现刷新仓库**：启用协程并发，捕获 `Throwable` 转为 `ERROR` 快照，不得让单个异常取消其他请求。
-- [ ] **Step 4: 运行确认通过**：执行 `.\gradlew.bat test`，预期全部通过。
-- [ ] **Step 5: 提交**：提交信息 `feat: 增加并发额度刷新仓库`。
+- [x] **Step 1: 写失败测试**：定义 `FakeQuotaProvider`；覆盖“成功与失败混合时保留配置顺序”、“disabled provider 不请求”、“未知 type 返回 ERROR”。
+- [x] **Step 2: 运行确认失败**：执行 `.\gradlew.bat test --tests "com.tokenquota.widget.data.QuotaRepositoryTest"`，预期缺少仓库类型。
+- [x] **Step 3: 实现刷新仓库**：启用协程并发，捕获 `Throwable` 转为 `ERROR` 快照，不得让单个异常取消其他请求。
+- [x] **Step 4: 运行确认通过**：执行 `.\gradlew.bat test`，预期全部通过。
+- [x] **Step 5: 提交**：提交信息 `feat: 增加并发额度刷新仓库`。
 
 ---
 
