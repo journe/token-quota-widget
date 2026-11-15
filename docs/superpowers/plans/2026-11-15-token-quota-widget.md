@@ -132,11 +132,11 @@
 - Produces: `QuotaDisplayText.updatedAt(snapshot: QuotaSnapshot, zone: ZoneId): String`
 - Produces: `@Composable fun WidgetScreen(state: WidgetUiState, onRefresh: () -> Unit)`
 
-- [ ] **Step 1: 写失败测试**：覆盖“有总额显示剩余/总额”、“只有剩余显示剩余”、“ERROR 显示错误消息”、“时间按 Asia/Shanghai 格式化”。
-- [ ] **Step 2: 运行确认失败**：执行 `.\gradlew.bat test --tests "com.tokenquota.widget.ui.QuotaDisplayTextTest"`，预期缺少展示模型。
-- [ ] **Step 3: 实现界面**：卡片使用深色主题，包含名称、额度、刷新时间、错误状态；刷新按钮位于标题栏区域；列表可滚动。
-- [ ] **Step 4: 运行确认通过**：执行 `.\gradlew.bat test`，预期全部通过。
-- [ ] **Step 5: 提交**：提交信息 `feat: 增加额度面板主界面`。
+- [x] **Step 1: 写失败测试**：覆盖“有总额显示剩余/总额”、“只有剩余显示剩余”、“ERROR 显示错误消息”、“时间按 Asia/Shanghai 格式化”。
+- [x] **Step 2: 运行确认失败**：执行 `.\gradlew.bat test --tests "com.tokenquota.widget.ui.QuotaDisplayTextTest"`，预期缺少展示模型。
+- [x] **Step 3: 实现界面**：卡片使用深色主题，包含名称、额度、刷新时间、错误状态；刷新按钮位于标题栏区域；列表可滚动。
+- [x] **Step 4: 运行确认通过**：执行 `.\gradlew.bat test`，预期全部通过。
+- [x] **Step 5: 提交**：提交信息 `feat: 增加额度面板主界面`。
 
 ---
 
