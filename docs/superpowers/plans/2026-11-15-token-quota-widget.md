@@ -46,11 +46,11 @@
 - Produces: `WidgetConfig.validate(): List<String>`
 - Produces: `ProviderConfig`、`QuotaSnapshot`、`QuotaLoadState`、`CustomJsonMapping`
 
-- [ ] **Step 1: 写失败测试**：`normalized clamps refresh interval and drops disabled invalid duplicate ids`，断言 `refreshIntervalMinutes = 0` 归一为 1、`720` 归一为 60，并检查重复 `id` 会进入 `validate()` 错误列表。
-- [ ] **Step 2: 运行确认失败**：执行 `.\gradlew.bat test --tests "com.tokenquota.widget.domain.ModelTest"`，预期编译失败且缺少 `WidgetConfig`。
-- [ ] **Step 3: 实现模型**：在 `Model.kt` 中定义设计文档列出的模型；`CustomJsonMapping` 至少包含 `remainingPath`、`usedPath`、`totalPath`、`currencyPath`、`expiresAtPath`。
-- [ ] **Step 4: 运行确认通过**：执行同一测试命令，预期全部通过。
-- [ ] **Step 5: 提交**：提交信息 `feat: 增加额度面板领域模型`。
+- [x] **Step 1: 写失败测试**：`normalized clamps refresh interval and drops disabled invalid duplicate ids`，断言 `refreshIntervalMinutes = 0` 归一为 1、`720` 归一为 60，并检查重复 `id` 会进入 `validate()` 错误列表。
+- [x] **Step 2: 运行确认失败**：执行 `.\gradlew.bat test --tests "com.tokenquota.widget.domain.ModelTest"`，预期编译失败且缺少 `WidgetConfig`。
+- [x] **Step 3: 实现模型**：在 `Model.kt` 中定义设计文档列出的模型；`CustomJsonMapping` 至少包含 `remainingPath`、`usedPath`、`totalPath`、`currencyPath`、`expiresAtPath`。
+- [x] **Step 4: 运行确认通过**：执行同一测试命令，预期全部通过。
+- [x] **Step 5: 提交**：提交信息 `feat: 增加额度面板领域模型`。
 
 ---
 
