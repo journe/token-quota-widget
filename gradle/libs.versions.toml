@@ -1,8 +1,9 @@
 [versions]
 compose = "1.11.1"
 junit = "4.13.2"
+ktor = "3.6.1"
 kotlin = "2.4.0"
-kotlinxCoroutines = "1.10.2"
+kotlinxCoroutines = "1.11.0"
 kotlinxSerializationJson = "1.9.0"
 
 [libraries]
@@ -10,7 +11,11 @@ compose-material3 = { module = "org.jetbrains.compose.material3:material3", vers
 junit = { module = "junit:junit", version.ref = "junit" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
-kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
+ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
+    ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+    ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+    ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+    kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 
 [plugins]
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

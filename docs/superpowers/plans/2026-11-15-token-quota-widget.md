@@ -109,11 +109,11 @@
 - Consumes: Task 3 的 `QuotaProvider`
 - Produces: `class CustomJsonProvider(client: HttpClient) : QuotaProvider`
 
-- [ ] **Step 1: 写失败测试**：使用 Ktor `MockEngine` 覆盖“携带 Authorization 请求 baseUrl + endpoint”、“解析 JSON 路径为金额和货币”、“401 返回认证失败”、“缺少 remaining 字段返回解析失败”。
-- [ ] **Step 2: 运行确认失败**：执行 `.\gradlew.bat test --tests "com.tokenquota.widget.data.providers.CustomJsonProviderTest"`，预期缺少适配器。
-- [ ] **Step 3: 实现适配器**：加入 Ktor client、content negotiation 和 kotlinx serialization；JSON 路径使用点号语法，例如 `data.hard_limit_usd`；所有金额支持数字和数字字符串。
-- [ ] **Step 4: 运行确认通过**：执行 `.\gradlew.bat test`，预期全部通过。
-- [ ] **Step 5: 提交**：提交信息 `feat: 增加通用 JSON 额度适配器`。
+- [x] **Step 1: 写失败测试**：使用 Ktor `MockEngine` 覆盖“携带 Authorization 请求 baseUrl + endpoint”、“解析 JSON 路径为金额和货币”、“401 返回认证失败”、“缺少 remaining 字段返回解析失败”。
+- [x] **Step 2: 运行确认失败**：执行 `.\gradlew.bat test --tests "com.tokenquota.widget.data.providers.CustomJsonProviderTest"`，预期缺少适配器。
+- [x] **Step 3: 实现适配器**：加入 Ktor client、content negotiation 和 kotlinx serialization；JSON 路径使用点号语法，例如 `data.hard_limit_usd`；所有金额支持数字和数字字符串。
+- [x] **Step 4: 运行确认通过**：执行 `.\gradlew.bat test`，预期全部通过。
+- [x] **Step 5: 提交**：提交信息 `feat: 增加通用 JSON 额度适配器`。
 
 ---
 
