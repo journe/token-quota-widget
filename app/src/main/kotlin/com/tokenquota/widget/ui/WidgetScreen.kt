@@ -13,22 +13,31 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tokenquota.widget.domain.ProviderConfig
 import com.tokenquota.widget.domain.QuotaSnapshot
 import java.time.Instant
 import java.time.ZoneId
 
 data class QuotaDisplayItem(
-    val providerName: String,
+    val provider: ProviderConfig,
     val snapshot: QuotaSnapshot,
-)
+) {
+    val providerName: String
+        get() = provider.name
+}
 
 data class WidgetUiState(
     val items: List<QuotaDisplayItem> = emptyList(),
@@ -39,8 +48,14 @@ data class WidgetUiState(
 @Composable
 fun WidgetScreen(
     state: WidgetUiState,
+    onAddProvider: (ProviderConfig) -> Boolean,
+    onDeleteProvider: (String) -> Boolean,
+    onOpenConfigFolder: () -> Unit,
     onRefresh: () -> Unit,
+    onUpdateProvider: (ProviderConfig) -> Boolean,
 ) {
+    var showAddDialog by remember { mutableStateOf(false) }
+    var editingProvider by remember { mutableStateOf<ProviderConfig?>(null) }
     MaterialTheme(
         colorScheme = darkColorScheme(
             background = Color(0xFF101418),
@@ -60,11 +75,34 @@ fun WidgetScreen(
                 updatedAt = state.lastUpdatedAt,
                 isRefreshing = state.isRefreshing,
                 onRefresh = onRefresh,
+                onAddClick = { showAddDialog = true },
+                onOpenConfigFolder = onOpenConfigFolder,
             )
+            if (showAddDialog) {
+                AddProviderDialog(
+                    visible = true,
+                    onSave = onAddProvider,
+                    onDismiss = { showAddDialog = false },
+                )
+            }
+            val providerToEdit = editingProvider
+            if (providerToEdit != null) {
+                AddProviderDialog(
+                    visible = true,
+                    initialProvider = providerToEdit,
+                    onSave = onUpdateProvider,
+                    onDismiss = { editingProvider = null },
+                )
+            }
             if (state.items.isEmpty()) {
                 EmptyState()
             } else {
-                ProviderList(state.items)
+                ProviderList(
+                    items = state.items,
+                    onDelete = onDeleteProvider,
+                    onEdit = { editingProvider = it },
+                    onRefresh = onRefresh,
+                )
             }
         }
     }
@@ -75,7 +113,9 @@ private fun Header(
     title: String,
     updatedAt: Instant?,
     isRefreshing: Boolean,
+    onAddClick: () -> Unit,
     onRefresh: () -> Unit,
+    onOpenConfigFolder: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -95,11 +135,19 @@ private fun Header(
                 fontSize = 12.sp,
             )
         }
-        Button(
-            onClick = onRefresh,
-            enabled = !isRefreshing,
-        ) {
-            Text(text = if (isRefreshing) "刷新中" else "刷新")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onAddClick) {
+                Text(text = "添加")
+            }
+            Button(onClick = onOpenConfigFolder) {
+                Text(text = "目录")
+            }
+            Button(
+                onClick = onRefresh,
+                enabled = !isRefreshing,
+            ) {
+                Text(text = if (isRefreshing) "刷新中" else "刷新")
+            }
         }
     }
 }
@@ -107,7 +155,7 @@ private fun Header(
 @Composable
 private fun EmptyState() {
     Text(
-        text = "暂无供应商配置。请在用户目录添加 config.json 后重启应用。",
+        text = "暂无供应商配置。点击“添加”创建 config.json。",
         color = Color(0xFFB8C0CC),
         fontSize = 14.sp,
         modifier = Modifier.padding(top = 24.dp),
@@ -115,7 +163,12 @@ private fun EmptyState() {
 }
 
 @Composable
-private fun ColumnScope.ProviderList(items: List<QuotaDisplayItem>) {
+private fun ColumnScope.ProviderList(
+    items: List<QuotaDisplayItem>,
+    onDelete: (String) -> Boolean,
+    onEdit: (ProviderConfig) -> Unit,
+    onRefresh: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -124,7 +177,12 @@ private fun ColumnScope.ProviderList(items: List<QuotaDisplayItem>) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items.forEach { item ->
-            QuotaCard(item)
+            QuotaCard(
+                item = item,
+                onDelete = { onDelete(item.provider.id) },
+                onEdit = { onEdit(item.provider) },
+                onRefresh = onRefresh,
+            )
         }
     }
 }

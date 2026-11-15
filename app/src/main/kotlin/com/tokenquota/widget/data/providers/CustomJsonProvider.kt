@@ -16,6 +16,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -71,7 +72,11 @@ class CustomJsonProvider(
     private fun JsonElement.at(path: String): JsonElement? {
         var current: JsonElement? = this
         for (key in path.split('.')) {
-            current = (current as? JsonObject)?.get(key)
+            current = when (val element = current) {
+                is JsonObject -> element[key]
+                is JsonArray -> key.toIntOrNull()?.let(element::getOrNull)
+                else -> null
+            }
         }
         return current
     }

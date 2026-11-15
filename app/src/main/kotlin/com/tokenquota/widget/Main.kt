@@ -1,25 +1,42 @@
 package com.tokenquota.widget
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.tokenquota.widget.app.createWidgetViewModel
 import com.tokenquota.widget.ui.WidgetScreen
-import com.tokenquota.widget.ui.WidgetUiState
 
 fun main() = application {
-    val windowState = rememberWindowState(size = DpSize(340.dp, 420.dp))
+    val windowState = rememberWindowState(size = DpSize(600.dp, 800.dp))
+    val scope = rememberCoroutineScope()
+    val viewModel = remember { createWidgetViewModel() }
+    val uiState by viewModel.uiState.collectAsState()
+
+    DisposableEffect(Unit) {
+        viewModel.startAutoRefresh(scope)
+        onDispose { viewModel.dispose() }
+    }
 
     Window(
         onCloseRequest = ::exitApplication,
         state = windowState,
         title = "Token 额度面板",
-        resizable = false,
+        resizable = true,
     ) {
         WidgetScreen(
-            state = WidgetUiState(),
-            onRefresh = {},
+            state = uiState,
+            onRefresh = viewModel::refresh,
+            onOpenConfigFolder = viewModel::openConfigFolder,
+            onUpdateProvider = viewModel::updateProvider,
+            onAddProvider = viewModel::addProvider,
+            onDeleteProvider = viewModel::deleteProvider,
         )
     }
 }

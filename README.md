@@ -4,15 +4,18 @@
 
 ## 当前状态
 
-项目已完成初始化：
+当前已实现：
 
-- Compose Desktop 可运行占位窗口。
-- Gradle 9.7.0 wrapper，已配置腾讯云镜像。
-- Kotlin 2.4.0 与 Compose Multiplatform 1.11.1。
-- JDK 21 工具链。
-- 正式设计与实施计划已写入 `docs/`。
+- Compose Desktop 主窗口与额度列表。
+- `custom-json` 供应商配置读取、保存与自动刷新。
+- `onetoken` 供应商查询适配、配置模板与用量接口文档。
+- `zai-coding-plan` 供应商额度、套餐查询与配置模板。
+- 在界面中添加供应商配置，保存到 `%APPDATA%\TokenQuotaWidget\config.json` 并立即加载。
+- 顶部“目录”按钮可直接打开配置文件所在文件夹。
+- 供应商 `id` 会根据 Base URL 域名和 API Key 后 4 位自动生成，重复时追加序号。
+- 真实 API Key 只保存在本机配置文件中。
 
-尚未实现真实供应商查询、配置读写、托盘和无边框窗口。
+尚未实现托盘、无边框窗口和更多内置供应商类型。
 
 ## 常用命令
 
@@ -26,6 +29,8 @@
 
 - 设计文档：`docs/superpowers/specs/2026-11-15-token-quota-widget-design.md`
 - 实施计划：`docs/superpowers/plans/2026-11-15-token-quota-widget.md`
+- onetoken 接口文档：`docs/providers/onetoken.md`
+- z.ai Coding Plan 接口文档：`docs/providers/zai-coding-plan.md`
 
 新对话可直接从实施计划 Task 1 开始开发。开始前建议先执行 `.\gradlew.bat build` 确认依赖可用。
 

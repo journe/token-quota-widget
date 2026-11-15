@@ -78,6 +78,31 @@ data class CustomJsonMapping(
     val expiresAtPath: String? = null,
 )
 
+data class QuotaDetail(
+    val modelCode: String,
+    val usage: Long?,
+)
+
+data class QuotaWindow(
+    val label: String,
+    val usedPercentage: BigDecimal?,
+    val resetsAt: Instant? = null,
+    val usedAmount: BigDecimal? = null,
+    val totalAmount: BigDecimal? = null,
+    val details: List<QuotaDetail> = emptyList(),
+)
+
+data class UsageStatistics(
+    val actualCost: BigDecimal? = null,
+    val cacheCreationTokens: Long? = null,
+    val cacheReadTokens: Long? = null,
+    val cost: BigDecimal? = null,
+    val inputTokens: Long? = null,
+    val outputTokens: Long? = null,
+    val requests: Long? = null,
+    val totalTokens: Long? = null,
+)
+
 data class QuotaSnapshot(
     val providerId: String,
     val state: QuotaLoadState = QuotaLoadState.Loading,
@@ -85,6 +110,10 @@ data class QuotaSnapshot(
     val usedAmount: BigDecimal? = null,
     val totalAmount: BigDecimal? = null,
     val currency: String? = null,
+    val todayUsage: UsageStatistics? = null,
+    val totalUsage: UsageStatistics? = null,
+    val planName: String? = null,
+    val quotaWindows: List<QuotaWindow> = emptyList(),
     val expiresAt: LocalDate? = null,
     val updatedAt: Instant = Instant.EPOCH,
 )

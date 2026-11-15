@@ -80,6 +80,25 @@ class CustomJsonProviderTest {
         assertTrue(state is QuotaLoadState.Error && state.message == "接口响应无法解析")
     }
 
+    @Test
+    fun `parses deep seek balance array fields`() = runTest {
+        val provider = CustomJsonProvider(
+            httpClient {
+                respond(
+                    """{"is_available":true,"balance_infos":[{"currency":"CNY","total_balance":"110.00","granted_balance":"10.00","topped_up_balance":"100.00"}]}""",
+                    HttpStatusCode.OK,
+                    jsonHeaders,
+                )
+            },
+        )
+
+        val snapshot = provider.fetch(deepSeekConfig())
+
+        assertEquals(QuotaLoadState.Success, snapshot.state)
+        assertEquals(0, BigDecimal("110.00").compareTo(snapshot.remainingAmount))
+        assertEquals("CNY", snapshot.currency)
+    }
+
     private fun httpClient(
         requests: MutableList<HttpRequestData> = mutableListOf(),
         responseProvider: MockRequestHandleScope.() -> HttpResponseData,
@@ -110,6 +129,19 @@ class CustomJsonProviderTest {
             totalPath = "data.total",
             currencyPath = "data.currency",
             expiresAtPath = "data.expires_at",
+        ),
+    )
+
+    private fun deepSeekConfig() = ProviderConfig(
+        id = "deepseek-provider",
+        name = "DeepSeek",
+        type = "custom-json",
+        baseUrl = "https://api.deepseek.com",
+        endpoint = "/user/balance",
+        apiKey = "local-only-key",
+        mapping = CustomJsonMapping(
+            remainingPath = "balance_infos.0.total_balance",
+            currencyPath = "balance_infos.0.currency",
         ),
     )
 }
