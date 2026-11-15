@@ -67,11 +67,11 @@
 - Produces: `interface ConfigStore { fun load(): Result<WidgetConfig>; fun save(config: WidgetConfig): Result<Unit> }`
 - Produces: `class JsonConfigStore(private val path: Path) : ConfigStore`
 
-- [ ] **Step 1: 添加依赖测试**：先写 `load returns default config when file missing`、`save and load round trips provider config`、`invalid json returns failure`。
-- [ ] **Step 2: 运行确认失败**：执行 `.\gradlew.bat test --tests "com.tokenquota.widget.data.ConfigStoreTest"`，预期缺少 `ConfigStore`。
-- [ ] **Step 3: 实现配置仓库**：加入 `kotlinx-serialization-json` 与 Kotlin serialization 插件；默认配置为空供应商列表和 5 分钟刷新间隔；读写使用 UTF-8；文件不存在时不自动创建。
-- [ ] **Step 4: 运行确认通过**：执行 `.\gradlew.bat test`，预期全部通过。
-- [ ] **Step 5: 提交**：提交信息 `feat: 增加本地 JSON 配置仓库`。
+- [x] **Step 1: 添加依赖测试**：先写 `load returns default config when file missing`、`save and load round trips provider config`、`invalid json returns failure`。
+- [x] **Step 2: 运行确认失败**：执行 `.\gradlew.bat test --tests "com.tokenquota.widget.data.ConfigStoreTest"`，预期缺少 `ConfigStore`。
+- [x] **Step 3: 实现配置仓库**：加入 `kotlinx-serialization-json` 与 Kotlin serialization 插件；默认配置为空供应商列表和 5 分钟刷新间隔；读写使用 UTF-8；文件不存在时不自动创建。
+- [x] **Step 4: 运行确认通过**：执行 `.\gradlew.bat test`，预期全部通过。
+- [x] **Step 5: 提交**：提交信息 `feat: 增加本地 JSON 配置仓库`。
 
 ---
 

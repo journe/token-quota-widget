@@ -1,9 +1,11 @@
 package com.tokenquota.widget.domain
 
+import kotlinx.serialization.Serializable
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 
+@Serializable
 data class WidgetConfig(
     val refreshIntervalMinutes: Int = 5,
     val providers: List<ProviderConfig> = emptyList(),
@@ -46,12 +48,13 @@ data class WidgetConfig(
         .filterValues { providersWithId -> providersWithId.size > 1 }
         .keys
 
-    private companion object {
-        const val MIN_REFRESH_MINUTES = 1
-        const val MAX_REFRESH_MINUTES = 60
+    companion object {
+        private const val MIN_REFRESH_MINUTES = 1
+        private const val MAX_REFRESH_MINUTES = 60
     }
 }
 
+@Serializable
 data class ProviderConfig(
     val id: String,
     val name: String,
@@ -66,6 +69,7 @@ data class ProviderConfig(
         id.isNotBlank() && name.isNotBlank() && type.isNotBlank()
 }
 
+@Serializable
 data class CustomJsonMapping(
     val remainingPath: String? = null,
     val usedPath: String? = null,
