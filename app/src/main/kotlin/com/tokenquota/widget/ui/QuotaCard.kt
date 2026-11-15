@@ -9,7 +9,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,20 +82,10 @@ fun QuotaCard(
                         fontSize = 12.sp,
                     )
                 }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = onEdit) {
-                        Text(text = "修改")
-                    }
-                    TextButton(onClick = onDelete) {
-                        Text(
-                            text = "删除",
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
+                CardActionsMenu(
+                    onEdit = onEdit,
+                    onDelete = onDelete,
+                )
             }
             if (quotaWindowRows.isNotEmpty()) {
                 QuotaWindowTable(quotaWindowRows)

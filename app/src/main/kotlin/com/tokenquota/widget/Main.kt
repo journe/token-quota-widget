@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.tokenquota.widget.app.applyMinimumWidth
 import com.tokenquota.widget.app.createWidgetViewModel
 import com.tokenquota.widget.ui.WidgetScreen
 
@@ -30,6 +31,10 @@ fun main() = application {
         title = "Token 额度面板",
         resizable = true,
     ) {
+        DisposableEffect(window) {
+            window.applyMinimumWidth()
+            onDispose { }
+        }
         WidgetScreen(
             state = uiState,
             onRefresh = viewModel::refresh,

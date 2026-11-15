@@ -18,7 +18,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -126,12 +125,10 @@ private fun CardHeader(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onEdit) {
-            Text(text = "✎", color = Color(0xFFD1D5DB), fontSize = 16.sp)
-        }
-        TextButton(onClick = onDelete) {
-            Text(text = "删除", color = Color(0xFF9CA3AF), fontSize = 11.sp)
-        }
+        CardActionsMenu(
+            onEdit = onEdit,
+            onDelete = onDelete,
+        )
     }
 }
 

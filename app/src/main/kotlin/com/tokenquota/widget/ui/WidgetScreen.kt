@@ -10,10 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -136,17 +140,26 @@ private fun Header(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onAddClick) {
-                Text(text = "添加")
+            IconButton(onClick = onAddClick) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = "添加供应商",
+                )
             }
-            Button(onClick = onOpenConfigFolder) {
-                Text(text = "目录")
+            IconButton(onClick = onOpenConfigFolder) {
+                Icon(
+                    imageVector = Icons.Rounded.FolderOpen,
+                    contentDescription = "打开配置目录",
+                )
             }
-            Button(
+            IconButton(
                 onClick = onRefresh,
                 enabled = !isRefreshing,
             ) {
-                Text(text = if (isRefreshing) "刷新中" else "刷新")
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = if (isRefreshing) "正在刷新额度" else "刷新额度",
+                )
             }
         }
     }

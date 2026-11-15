@@ -15,6 +15,7 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.compose.material.icons.extended)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.ktor.client.cio)
     implementation(libs.ktor.client.core)
@@ -22,6 +23,7 @@ dependencies {
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
+    testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -228,25 +227,25 @@ private fun TemplateSelector(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = "配置模板")
-        FilterChip(
+        ProviderTemplateChip(
+            text = ProviderTemplate.DEEP_SEEK.label,
             selected = selectedTemplate == ProviderTemplate.DEEP_SEEK,
             onClick = { onSelect(ProviderTemplate.DEEP_SEEK) },
-            label = { Text(text = ProviderTemplate.DEEP_SEEK.label) },
         )
-        FilterChip(
+        ProviderTemplateChip(
+            text = ProviderTemplate.ONE_TOKEN.label,
             selected = selectedTemplate == ProviderTemplate.ONE_TOKEN,
             onClick = { onSelect(ProviderTemplate.ONE_TOKEN) },
-            label = { Text(text = ProviderTemplate.ONE_TOKEN.label) },
         )
-        FilterChip(
+        ProviderTemplateChip(
+            text = ProviderTemplate.ZAI_CODING_PLAN.label,
             selected = selectedTemplate == ProviderTemplate.ZAI_CODING_PLAN,
             onClick = { onSelect(ProviderTemplate.ZAI_CODING_PLAN) },
-            label = { Text(text = ProviderTemplate.ZAI_CODING_PLAN.label) },
         )
-        FilterChip(
+        ProviderTemplateChip(
+            text = ProviderTemplate.CUSTOM.label,
             selected = selectedTemplate == ProviderTemplate.CUSTOM,
             onClick = { onSelect(ProviderTemplate.CUSTOM) },
-            label = { Text(text = ProviderTemplate.CUSTOM.label) },
         )
     }
 }
