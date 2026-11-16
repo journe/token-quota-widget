@@ -38,7 +38,7 @@ enum class ProviderTemplate {
             DEEP_SEEK -> "DeepSeek"
             ONE_TOKEN -> "onetoken"
             ZAI_CODING_PLAN -> "z.ai Coding Plan"
-            CPA_TOKEN_USAGE -> "CPA 用量"
+            CPA_TOKEN_USAGE -> "CPA 本地用量"
             CUSTOM -> "自定义"
         }
 }
@@ -81,7 +81,7 @@ data class AddProviderFormState(
             ProviderTemplate.CPA_TOKEN_USAGE -> copy(
                 template = template,
                 baseUrl = CPA_BASE_URL,
-                endpoint = CPA_DEEP_SEEK_ENDPOINT,
+                endpoint = CPA_LOCAL_USAGE_ENDPOINT,
             )
             ProviderTemplate.CUSTOM -> copy(template = template)
         }
@@ -107,7 +107,7 @@ data class AddProviderFormState(
                 ProviderTemplate.DEEP_SEEK -> DEEP_SEEK_ENDPOINT
                 ProviderTemplate.ONE_TOKEN -> ONE_TOKEN_ENDPOINT
                 ProviderTemplate.ZAI_CODING_PLAN -> ZAI_CODING_PLAN_ENDPOINT
-                ProviderTemplate.CPA_TOKEN_USAGE -> CPA_DEEP_SEEK_ENDPOINT
+                ProviderTemplate.CPA_TOKEN_USAGE -> CPA_LOCAL_USAGE_ENDPOINT
                 ProviderTemplate.CUSTOM -> endpoint.trim()
             },
             apiKey = apiKey.trim(),
@@ -131,8 +131,7 @@ data class AddProviderFormState(
         private const val ZAI_CODING_PLAN_BASE_URL = "https://open.bigmodel.cn/api/coding/paas/v4"
         private const val ZAI_CODING_PLAN_ENDPOINT = "/api/monitor/usage/quota/limit"
         private const val CPA_BASE_URL = "http://127.0.0.1:8317"
-        private const val CPA_DEEP_SEEK_ENDPOINT =
-            "/v0/management/plugins/cap-token-usage-tracker/stats?source=https%3A%2F%2Fapi.deepseek.com"
+        private const val CPA_LOCAL_USAGE_ENDPOINT = "/v0/management/plugins/cap-token-usage-tracker/stats"
 
         fun fromProvider(provider: ProviderConfig): AddProviderFormState {
             val template = when {
@@ -236,32 +235,26 @@ private fun TemplateSelector(
     selectedTemplate: ProviderTemplate,
     onSelect: (ProviderTemplate) -> Unit,
 ) {
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(text = "配置模板")
-        ProviderTemplateChip(
-            text = ProviderTemplate.DEEP_SEEK.label,
-            selected = selectedTemplate == ProviderTemplate.DEEP_SEEK,
-            onClick = { onSelect(ProviderTemplate.DEEP_SEEK) },
-        )
-        ProviderTemplateChip(
-            text = ProviderTemplate.ONE_TOKEN.label,
-            selected = selectedTemplate == ProviderTemplate.ONE_TOKEN,
-            onClick = { onSelect(ProviderTemplate.ONE_TOKEN) },
-        )
-        ProviderTemplateChip(
-            text = ProviderTemplate.ZAI_CODING_PLAN.label,
-            selected = selectedTemplate == ProviderTemplate.ZAI_CODING_PLAN,
-            onClick = { onSelect(ProviderTemplate.ZAI_CODING_PLAN) },
-        )
-        ProviderTemplateChip(
-            text = ProviderTemplate.CUSTOM.label,
-            selected = selectedTemplate == ProviderTemplate.CUSTOM,
-            onClick = { onSelect(ProviderTemplate.CUSTOM) },
-        )
+        ProviderTemplate.entries.chunked(TEMPLATES_PER_ROW).forEach { rowTemplates ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                rowTemplates.forEach { template ->
+                    ProviderTemplateChip(
+                        text = template.label,
+                        selected = selectedTemplate == template,
+                        onClick = { onSelect(template) },
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -280,4 +273,7 @@ private fun FormField(
         visualTransformation = if (hideValue) PasswordVisualTransformation() else VisualTransformation.None,
         modifier = Modifier.fillMaxWidth(),
     )
+
 }
+
+private const val TEMPLATES_PER_ROW = 3

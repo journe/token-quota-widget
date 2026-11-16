@@ -121,6 +121,7 @@ class AddProviderFormStateTest {
     fun `provider templates use stable display labels`() {
         assertEquals("DeepSeek", ProviderTemplate.DEEP_SEEK.label)
         assertEquals("onetoken", ProviderTemplate.ONE_TOKEN.label)
+        assertEquals("CPA 本地用量", ProviderTemplate.CPA_TOKEN_USAGE.label)
         assertEquals("自定义", ProviderTemplate.CUSTOM.label)
     }
 
@@ -138,8 +139,8 @@ class AddProviderFormStateTest {
     }
 
     @Test
-    fun `cpa template defaults to local deepseek usage endpoint`() {
-        val state = AddProviderFormState(name = "CPA DeepSeek", apiKey = "local-only-key")
+    fun `cpa template defaults to all local usage endpoint`() {
+        val state = AddProviderFormState(name = "CPA 本地用量", apiKey = "local-only-key")
             .withTemplate(ProviderTemplate.CPA_TOKEN_USAGE)
 
         assertTrue(state.isComplete)
@@ -147,7 +148,7 @@ class AddProviderFormStateTest {
         assertEquals("cpa-token-usage", provider.type)
         assertEquals("http://127.0.0.1:8317", provider.baseUrl)
         assertEquals(
-            "/v0/management/plugins/cap-token-usage-tracker/stats?source=https%3A%2F%2Fapi.deepseek.com",
+            "/v0/management/plugins/cap-token-usage-tracker/stats",
             provider.endpoint,
         )
     }
@@ -155,11 +156,11 @@ class AddProviderFormStateTest {
     @Test
     fun `existing cpa provider selects cpa template`() {
         val provider = ProviderConfig(
-            id = "cpa-deepseek",
-            name = "CPA DeepSeek",
+            id = "cpa-local",
+            name = "CPA 本地用量",
             type = "cpa-token-usage",
             baseUrl = "http://127.0.0.1:8317",
-            endpoint = "/v0/management/plugins/cap-token-usage-tracker/stats?source=https%3A%2F%2Fapi.deepseek.com",
+            endpoint = "/v0/management/plugins/cap-token-usage-tracker/stats",
             apiKey = "local-only-key",
         )
 

@@ -308,6 +308,32 @@ class ApplicationGraphTest {
     }
 
     @Test
+    fun `add provider accepts complete cpa local usage config`() = runTest {
+        val configStore = FakeConfigStore(WidgetConfig())
+        val viewModel = WidgetViewModel(
+            configStore = configStore,
+            repository = QuotaRepository(emptyMap()),
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+        )
+        advanceUntilIdle()
+
+        val result = viewModel.addProvider(
+            ProviderConfig(
+                id = "",
+                name = "CPA 本地用量",
+                type = "cpa-token-usage",
+                baseUrl = "http://127.0.0.1:8317",
+                endpoint = "/v0/management/plugins/cap-token-usage-tracker/stats",
+                apiKey = "local-only-management-key",
+            )
+        )
+
+        assertTrue(result)
+        val saved = configStore.savedConfigs.single().providers.single()
+        assertEquals("cpa-token-usage", saved.type)
+        viewModel.dispose()
+    }
+    @Test
     fun `system property overrides config path`() {
         val overridePath = temporaryFolder.root.toPath().resolve("custom-config.json").toAbsolutePath().toString()
         System.setProperty("tokenquota.config", overridePath)

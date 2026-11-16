@@ -10,7 +10,7 @@
 - `custom-json` 供应商配置读取、保存与自动刷新。
 - `onetoken` 供应商查询适配、配置模板与用量接口文档。
 - `zai-coding-plan` 供应商额度、套餐查询与配置模板。
-- `cpa-token-usage` 本地 CPA Token 用量查询适配与配置模板。
+- `cpa-token-usage` 本机 CPA 全部 Token 用量查询适配与配置模板。
 - 在界面中添加供应商配置，保存到 `%APPDATA%\TokenQuotaWidget\config.json` 并立即加载。
 - 顶部“目录”按钮可直接打开配置文件所在文件夹。
 - 供应商 `id` 会根据 Base URL 域名和 API Key 后 4 位自动生成，重复时追加序号。

@@ -188,6 +188,7 @@ class WidgetViewModel(
                     mapping.remainingPath?.isNotBlank() == true
                 "zai-coding-plan" -> baseUrl.isNotBlank() && endpoint.isNotBlank()
                 "onetoken" -> baseUrl.isNotBlank() && endpoint.isNotBlank()
+                "cpa-token-usage" -> baseUrl.isNotBlank() && endpoint.isNotBlank()
                 else -> false
             }
 

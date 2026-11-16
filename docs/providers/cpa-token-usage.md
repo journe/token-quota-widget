@@ -1,32 +1,26 @@
 # CPA Token Usage 接口契约
+
 > 适配器：`com.tokenquota.widget.data.providers.CpaTokenUsageProvider`
 >
-> 配置模板：`CPA 用量`
+> 配置模板：`CPA 本地用量`
 >
-> 插件：CLIProxyAPI / EasyCLIProxyAPI 的 `cap-token-usage-tracker`
 > 插件：CLIProxyAPI / EasyCLIProxyAPI 的 `cap-token-usage-tracker`
 
 ## 用途
 
-展示经过本机 CLIProxyAPI 代理的 DeepSeek 请求用量。该接口统计的是本地插件记录，不代表 DeepSeek 账户余额；账户余额仍需使用 DeepSeek 官方 `/user/balance` 接口。
+展示经过本机 CLIProxyAPI 代理的全部 Token 用量。适配器不按供应商或上游地址过滤，汇总插件当前记录的 DeepSeek、智谱、火山引擎以及其他本机渠道。
+
+该接口统计的是本地 CPA 插件记录，不代表任何上游账户余额；账户余额仍需使用各供应商自己的余额接口。
 
 ## 基础配置
 
 ```text
 Base URL: http://127.0.0.1:8317
-Endpoint: /v0/management/plugins/cap-token-usage-tracker/stats?source=https%3A%2F%2Fapi.deepseek.com
+Endpoint: /v0/management/plugins/cap-token-usage-tracker/stats
 认证字段: Management Key
 ```
 
 适配器使用 `X-Management-Key` 请求头传递配置中的 `apiKey`。不要把 Management Key 写入仓库或文档。
-
-`source` 参数来自插件统计维度。EasyCLIProxyAPI 接入 DeepSeek 时，当前稳定维度为上游服务地址：
-
-```text
-https://api.deepseek.com
-```
-
-如果后续 CPA 插件调整来源维度，可以修改 endpoint 中的 `source` 查询参数；适配器会保留已有查询参数并追加时间范围。
 
 ## 请求
 
@@ -35,8 +29,7 @@ https://api.deepseek.com
 ### 今日用量
 
 ```http
-GET /v0/management/plugins/cap-token-usage-tracker/stats?source=https%3A%2F%2Fapi.deepseek.com
-    &range=custom&start=<ISO-8601>&end=<ISO-8601>
+GET /v0/management/plugins/cap-token-usage-tracker/stats?range=custom&start=<ISO-8601>&end=<ISO-8601>
 X-Management-Key: <MANAGEMENT_KEY>
 ```
 
@@ -45,7 +38,7 @@ X-Management-Key: <MANAGEMENT_KEY>
 ### 保留期累计用量
 
 ```http
-GET /v0/management/plugins/cap-token-usage-tracker/stats?source=https%3A%2F%2Fapi.deepseek.com&range=retention
+GET /v0/management/plugins/cap-token-usage-tracker/stats?range=retention
 X-Management-Key: <MANAGEMENT_KEY>
 ```
 
@@ -53,7 +46,7 @@ X-Management-Key: <MANAGEMENT_KEY>
 
 ## 响应
 
-插件返回 `summary` 聚合对象，关键字段如下：
+插件返回的 `summary` 是全部本机来源的聚合结果，关键字段如下：
 
 ```json
 {
