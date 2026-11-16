@@ -3,6 +3,7 @@ package com.tokenquota.widget.app
 import com.tokenquota.widget.data.ConfigStore
 import com.tokenquota.widget.data.JsonConfigStore
 import com.tokenquota.widget.data.QuotaRepository
+import com.tokenquota.widget.data.providers.CpaTokenUsageProvider
 import com.tokenquota.widget.data.providers.CustomJsonProvider
 import com.tokenquota.widget.data.providers.OneTokenProvider
 import com.tokenquota.widget.data.providers.ZaiCodingPlanProvider
@@ -239,6 +240,7 @@ fun createWidgetViewModel(): WidgetViewModel {
         repository = QuotaRepository(
             mapOf(
                 "custom-json" to CustomJsonProvider(client),
+                "cpa-token-usage" to CpaTokenUsageProvider(client),
                 "onetoken" to OneTokenProvider(client),
                 "zai-coding-plan" to ZaiCodingPlanProvider(client),
             )

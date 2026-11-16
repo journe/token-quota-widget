@@ -30,6 +30,7 @@ enum class ProviderTemplate {
     DEEP_SEEK,
     ONE_TOKEN,
     ZAI_CODING_PLAN,
+    CPA_TOKEN_USAGE,
     CUSTOM;
 
     val label: String
@@ -37,6 +38,7 @@ enum class ProviderTemplate {
             DEEP_SEEK -> "DeepSeek"
             ONE_TOKEN -> "onetoken"
             ZAI_CODING_PLAN -> "z.ai Coding Plan"
+            CPA_TOKEN_USAGE -> "CPA 用量"
             CUSTOM -> "自定义"
         }
 }
@@ -52,7 +54,7 @@ data class AddProviderFormState(
 ) {
     val isComplete: Boolean
         get() = when (template) {
-            ProviderTemplate.DEEP_SEEK, ProviderTemplate.ONE_TOKEN, ProviderTemplate.ZAI_CODING_PLAN ->
+            ProviderTemplate.DEEP_SEEK, ProviderTemplate.ONE_TOKEN, ProviderTemplate.ZAI_CODING_PLAN, ProviderTemplate.CPA_TOKEN_USAGE ->
                 listOf(name, apiKey).all(String::isNotBlank)
             ProviderTemplate.CUSTOM -> listOf(name, baseUrl, endpoint, apiKey, remainingPath)
                 .all(String::isNotBlank)
@@ -76,6 +78,11 @@ data class AddProviderFormState(
                 baseUrl = ZAI_CODING_PLAN_BASE_URL,
                 endpoint = ZAI_CODING_PLAN_ENDPOINT,
             )
+            ProviderTemplate.CPA_TOKEN_USAGE -> copy(
+                template = template,
+                baseUrl = CPA_BASE_URL,
+                endpoint = CPA_DEEP_SEEK_ENDPOINT,
+            )
             ProviderTemplate.CUSTOM -> copy(template = template)
         }
 
@@ -86,18 +93,21 @@ data class AddProviderFormState(
             type = when (template) {
                 ProviderTemplate.ONE_TOKEN -> "onetoken"
                 ProviderTemplate.ZAI_CODING_PLAN -> "zai-coding-plan"
+                ProviderTemplate.CPA_TOKEN_USAGE -> "cpa-token-usage"
                 ProviderTemplate.DEEP_SEEK, ProviderTemplate.CUSTOM -> "custom-json"
             },
             baseUrl = when (template) {
                 ProviderTemplate.DEEP_SEEK -> DEEP_SEEK_BASE_URL
                 ProviderTemplate.ONE_TOKEN -> ONE_TOKEN_BASE_URL
                 ProviderTemplate.ZAI_CODING_PLAN -> ZAI_CODING_PLAN_BASE_URL
+                ProviderTemplate.CPA_TOKEN_USAGE -> CPA_BASE_URL
                 ProviderTemplate.CUSTOM -> baseUrl.trim()
             },
             endpoint = when (template) {
                 ProviderTemplate.DEEP_SEEK -> DEEP_SEEK_ENDPOINT
                 ProviderTemplate.ONE_TOKEN -> ONE_TOKEN_ENDPOINT
                 ProviderTemplate.ZAI_CODING_PLAN -> ZAI_CODING_PLAN_ENDPOINT
+                ProviderTemplate.CPA_TOKEN_USAGE -> CPA_DEEP_SEEK_ENDPOINT
                 ProviderTemplate.CUSTOM -> endpoint.trim()
             },
             apiKey = apiKey.trim(),
@@ -106,8 +116,7 @@ data class AddProviderFormState(
                     remainingPath = DEEP_SEEK_REMAINING_PATH,
                     currencyPath = DEEP_SEEK_CURRENCY_PATH,
                 )
-                ProviderTemplate.ZAI_CODING_PLAN -> CustomJsonMapping()
-                ProviderTemplate.ONE_TOKEN -> CustomJsonMapping()
+                ProviderTemplate.ZAI_CODING_PLAN, ProviderTemplate.ONE_TOKEN, ProviderTemplate.CPA_TOKEN_USAGE -> CustomJsonMapping()
                 ProviderTemplate.CUSTOM -> CustomJsonMapping(remainingPath = remainingPath.trim())
             },
         )
@@ -121,11 +130,17 @@ data class AddProviderFormState(
         private const val ONE_TOKEN_ENDPOINT = "/v1/usage"
         private const val ZAI_CODING_PLAN_BASE_URL = "https://open.bigmodel.cn/api/coding/paas/v4"
         private const val ZAI_CODING_PLAN_ENDPOINT = "/api/monitor/usage/quota/limit"
+        private const val CPA_BASE_URL = "http://127.0.0.1:8317"
+        private const val CPA_DEEP_SEEK_ENDPOINT =
+            "/v0/management/plugins/cap-token-usage-tracker/stats?source=https%3A%2F%2Fapi.deepseek.com"
 
         fun fromProvider(provider: ProviderConfig): AddProviderFormState {
             val template = when {
                 provider.type == "onetoken" && provider.baseUrl == ONE_TOKEN_BASE_URL -> ProviderTemplate.ONE_TOKEN
-                provider.type == "zai-coding-plan" && provider.baseUrl == ZAI_CODING_PLAN_BASE_URL -> ProviderTemplate.ZAI_CODING_PLAN
+                provider.type == "zai-coding-plan" && provider.baseUrl == ZAI_CODING_PLAN_BASE_URL ->
+                    ProviderTemplate.ZAI_CODING_PLAN
+                provider.type == "cpa-token-usage" && provider.baseUrl == CPA_BASE_URL ->
+                    ProviderTemplate.CPA_TOKEN_USAGE
                 provider.baseUrl == DEEP_SEEK_BASE_URL &&
                     provider.endpoint == DEEP_SEEK_ENDPOINT &&
                     provider.mapping.remainingPath == DEEP_SEEK_REMAINING_PATH -> ProviderTemplate.DEEP_SEEK

@@ -144,12 +144,14 @@ private fun Header(
                 Icon(
                     imageVector = Icons.Rounded.Add,
                     contentDescription = "添加供应商",
+                    tint = Color.White
                 )
             }
             IconButton(onClick = onOpenConfigFolder) {
                 Icon(
                     imageVector = Icons.Rounded.FolderOpen,
                     contentDescription = "打开配置目录",
+                    tint = Color.White
                 )
             }
             IconButton(
@@ -158,7 +160,8 @@ private fun Header(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
-                    contentDescription = if (isRefreshing) "正在刷新额度" else "刷新额度",
+                    contentDescription = if (isRefreshing) "正在刷新" else "刷新额度",
+                    tint = Color.White
                 )
             }
         }

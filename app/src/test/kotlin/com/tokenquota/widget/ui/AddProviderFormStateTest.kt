@@ -137,4 +137,32 @@ class AddProviderFormStateTest {
         assertEquals("/api/monitor/usage/quota/limit", provider.endpoint)
     }
 
+    @Test
+    fun `cpa template defaults to local deepseek usage endpoint`() {
+        val state = AddProviderFormState(name = "CPA DeepSeek", apiKey = "local-only-key")
+            .withTemplate(ProviderTemplate.CPA_TOKEN_USAGE)
+
+        assertTrue(state.isComplete)
+        val provider = state.toProvider()
+        assertEquals("cpa-token-usage", provider.type)
+        assertEquals("http://127.0.0.1:8317", provider.baseUrl)
+        assertEquals(
+            "/v0/management/plugins/cap-token-usage-tracker/stats?source=https%3A%2F%2Fapi.deepseek.com",
+            provider.endpoint,
+        )
+    }
+
+    @Test
+    fun `existing cpa provider selects cpa template`() {
+        val provider = ProviderConfig(
+            id = "cpa-deepseek",
+            name = "CPA DeepSeek",
+            type = "cpa-token-usage",
+            baseUrl = "http://127.0.0.1:8317",
+            endpoint = "/v0/management/plugins/cap-token-usage-tracker/stats?source=https%3A%2F%2Fapi.deepseek.com",
+            apiKey = "local-only-key",
+        )
+
+        assertEquals(ProviderTemplate.CPA_TOKEN_USAGE, AddProviderFormState.fromProvider(provider).template)
+    }
 }

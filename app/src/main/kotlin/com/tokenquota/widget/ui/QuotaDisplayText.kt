@@ -31,12 +31,15 @@ object QuotaDisplayText {
         timeFormatter.withZone(zone).format(instant)
 
     private fun successAmount(snapshot: QuotaSnapshot): String {
-        val remaining = snapshot.remainingAmount ?: return "暂无额度数据"
+        val remaining = snapshot.remainingAmount ?: return usedTokens(snapshot)
         val symbol = currencySymbol(snapshot.currency)
         val remainingText = formatAmount(symbol, remaining)
         val total = snapshot.totalAmount ?: return remainingText
         return "$remainingText / ${formatAmount(symbol, total)}"
     }
+
+    private fun usedTokens(snapshot: QuotaSnapshot): String =
+        snapshot.usedAmount?.let { "已用 ${tokenCount(it.toLong())} Tokens" } ?: "暂无额度数据"
 
     private fun formatAmount(prefix: String, amount: BigDecimal): String =
         prefix + String.format(Locale.ROOT, "%,.2f", amount)

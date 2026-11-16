@@ -12,7 +12,10 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.tokenquota.widget.app.applyMinimumWidth
 import com.tokenquota.widget.app.createWidgetViewModel
+import com.tokenquota.widget.generated.resources.Res
+import com.tokenquota.widget.generated.resources.app
 import com.tokenquota.widget.ui.WidgetScreen
+import org.jetbrains.compose.resources.painterResource
 
 fun main() = application {
     val windowState = rememberWindowState(size = DpSize(600.dp, 800.dp))
@@ -29,6 +32,7 @@ fun main() = application {
         onCloseRequest = ::exitApplication,
         state = windowState,
         title = "Token 额度面板",
+        icon = painterResource(Res.drawable.app),
         resizable = true,
     ) {
         DisposableEffect(window) {

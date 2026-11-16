@@ -13,6 +13,7 @@ kotlin {
 
 dependencies {
     implementation(compose.desktop.currentOs)
+    implementation(libs.compose.components.resources)
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.compose.material.icons.extended)
@@ -35,5 +36,12 @@ compose.desktop.application {
         targetFormats(TargetFormat.Msi)
         packageName = "TokenQuotaWidget"
         packageVersion = "0.1.0"
+        windows {
+            iconFile.set(project.file("icons/app.ico"))
+        }
     }
+}
+
+compose.resources {
+    packageOfResClass = "com.tokenquota.widget.generated.resources"
 }

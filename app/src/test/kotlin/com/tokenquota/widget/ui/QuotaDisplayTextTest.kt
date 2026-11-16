@@ -173,4 +173,15 @@ class QuotaDisplayTextTest {
         assertEquals("6 天 15 小时后", QuotaDisplayText.resetCountdown(weekly.resetsAt, now))
     }
 
+    @Test
+    fun `amount shows used tokens when balance is unavailable`() {
+        val snapshot = QuotaSnapshot(
+            providerId = "cpa-deepseek",
+            state = QuotaLoadState.Success,
+            usedAmount = BigDecimal("1234567"),
+            totalUsage = UsageStatistics(totalTokens = 1_234_567),
+        )
+
+        assertEquals("已用 1.2M Tokens", QuotaDisplayText.amount(snapshot))
+    }
 }
