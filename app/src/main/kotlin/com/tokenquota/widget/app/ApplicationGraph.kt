@@ -96,6 +96,33 @@ class WidgetViewModel(
         return saveConfigAndRefresh(nextConfig)
     }
 
+    fun moveProvider(providerId: String, targetIndex: Int): Boolean {
+        if (disposed.get() || providerId.isBlank()) return false
+        val fromIndex = config.providers.indexOfFirst { it.id == providerId }
+        if (fromIndex < 0) return false
+        val boundedTarget = targetIndex.coerceIn(0, config.providers.lastIndex)
+        if (fromIndex == boundedTarget) return true
+        val reordered = config.providers.toMutableList().apply {
+            add(boundedTarget, removeAt(fromIndex))
+        }
+        val nextConfig = config.copy(providers = reordered)
+        if (configStore.save(nextConfig).isFailure) return false
+
+        config = nextConfig
+        mutableUiState.update { state ->
+            val itemsById = state.items.associateBy { item -> item.provider.id }
+            state.copy(
+                items = reordered.map { provider ->
+                    itemsById[provider.id] ?: QuotaDisplayItem(
+                        provider = provider,
+                        snapshot = QuotaSnapshot(providerId = provider.id, state = QuotaLoadState.Loading),
+                    )
+                },
+            )
+        }
+        return true
+    }
+
     private fun saveConfigAndRefresh(nextConfig: WidgetConfig): Boolean {
         if (configStore.save(nextConfig).isFailure) return false
 

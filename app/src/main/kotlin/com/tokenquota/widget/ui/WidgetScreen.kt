@@ -3,13 +3,10 @@ package com.tokenquota.widget.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -32,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tokenquota.widget.domain.ProviderConfig
 import com.tokenquota.widget.domain.QuotaSnapshot
+import com.tokenquota.widget.ui.reorder.ProviderList
 import java.time.Instant
 import java.time.ZoneId
 
@@ -54,6 +52,7 @@ fun WidgetScreen(
     state: WidgetUiState,
     onAddProvider: (ProviderConfig) -> Boolean,
     onDeleteProvider: (String) -> Boolean,
+    onMoveProvider: (String, Int) -> Boolean,
     onOpenConfigFolder: () -> Unit,
     onRefresh: () -> Unit,
     onUpdateProvider: (ProviderConfig) -> Boolean,
@@ -106,6 +105,7 @@ fun WidgetScreen(
                     onDelete = onDeleteProvider,
                     onEdit = { editingProvider = it },
                     onRefresh = onRefresh,
+                    onReorder = { providerId, targetIndex -> onMoveProvider(providerId, targetIndex) },
                 )
             }
         }
@@ -176,29 +176,4 @@ private fun EmptyState() {
         fontSize = 14.sp,
         modifier = Modifier.padding(top = 24.dp),
     )
-}
-
-@Composable
-private fun ColumnScope.ProviderList(
-    items: List<QuotaDisplayItem>,
-    onDelete: (String) -> Boolean,
-    onEdit: (ProviderConfig) -> Unit,
-    onRefresh: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(top = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        items.forEach { item ->
-            QuotaCard(
-                item = item,
-                onDelete = { onDelete(item.provider.id) },
-                onEdit = { onEdit(item.provider) },
-                onRefresh = onRefresh,
-            )
-        }
-    }
 }

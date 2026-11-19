@@ -46,6 +46,7 @@ fun main() = application {
             onUpdateProvider = viewModel::updateProvider,
             onAddProvider = viewModel::addProvider,
             onDeleteProvider = viewModel::deleteProvider,
+            onMoveProvider = viewModel::moveProvider,
         )
     }
 }

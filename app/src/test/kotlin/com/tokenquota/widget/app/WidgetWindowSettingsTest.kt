@@ -7,12 +7,12 @@ import java.awt.Frame
 
 class WidgetWindowSettingsTest {
     @Test
-    fun `window minimum width is 300 pixels`() {
+    fun `window minimum width is 320 pixels`() {
         val window = Frame()
 
         window.applyMinimumWidth()
 
-        assertEquals(Dimension(300, 0), window.minimumSize)
+        assertEquals(Dimension(320, 0), window.minimumSize)
         window.dispose()
     }
 }

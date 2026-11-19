@@ -16,6 +16,7 @@ class WidgetScreenTest {
                 state = WidgetUiState(),
                 onAddProvider = { false },
                 onDeleteProvider = { false },
+                onMoveProvider = { _, _ -> false },
                 onOpenConfigFolder = {},
                 onRefresh = {},
                 onUpdateProvider = { false },

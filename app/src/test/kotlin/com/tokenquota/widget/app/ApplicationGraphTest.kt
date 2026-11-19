@@ -366,6 +366,73 @@ class ApplicationGraphTest {
         )
     }
 
+    @Test
+    fun `move provider saves new order without refetching quotas`() = runTest {
+        val provider = FakeQuotaProvider()
+        val configStore = FakeConfigStore(
+            WidgetConfig(
+                refreshIntervalMinutes = 1,
+                providers = listOf(
+                    customProvider(id = "provider-a", name = "A"),
+                    customProvider(id = "provider-b", name = "B"),
+                    customProvider(id = "provider-c", name = "C"),
+                ),
+            ),
+        )
+        val viewModel = WidgetViewModel(
+            configStore = configStore,
+            repository = QuotaRepository(mapOf("custom-json" to provider)),
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+        )
+        advanceUntilIdle()
+        val requestCountBeforeMove = provider.requestedIds.size
+
+        val moved = viewModel.moveProvider(providerId = "provider-c", targetIndex = 0)
+
+        assertTrue(moved)
+        assertEquals(
+            listOf("provider-c", "provider-a", "provider-b"),
+            configStore.savedConfigs.last().providers.map { it.id },
+        )
+        assertEquals(
+            listOf("provider-c", "provider-a", "provider-b"),
+            viewModel.uiState.value.items.map { it.provider.id },
+        )
+        assertEquals(requestCountBeforeMove, provider.requestedIds.size)
+        assertEquals(QuotaLoadState.Success, viewModel.uiState.value.items.first().snapshot.state)
+        viewModel.dispose()
+    }
+
+    @Test
+    fun `move provider ignores unknown provider and clamps target index`() = runTest {
+        val provider = FakeQuotaProvider()
+        val configStore = FakeConfigStore(
+            WidgetConfig(
+                refreshIntervalMinutes = 1,
+                providers = listOf(
+                    customProvider(id = "provider-a", name = "A"),
+                    customProvider(id = "provider-b", name = "B"),
+                ),
+            ),
+        )
+        val viewModel = WidgetViewModel(
+            configStore = configStore,
+            repository = QuotaRepository(mapOf("custom-json" to provider)),
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+        )
+        advanceUntilIdle()
+
+        assertFalse(viewModel.moveProvider(providerId = "missing", targetIndex = 0))
+        assertTrue(configStore.savedConfigs.isEmpty())
+
+        assertTrue(viewModel.moveProvider(providerId = "provider-a", targetIndex = 99))
+        assertEquals(
+            listOf("provider-b", "provider-a"),
+            configStore.savedConfigs.last().providers.map { it.id },
+        )
+        viewModel.dispose()
+    }
+
     private class FakeConfigStore(
         var config: WidgetConfig,
     ) : ConfigStore {
