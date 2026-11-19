@@ -17,7 +17,7 @@ fn main() -> eframe::Result<()> {
         options,
         Box::new(|creation_context| {
             ui::install_fonts(&creation_context.egui_ctx);
-            Ok(Box::new(app::QuotaApp::new()))
+            Ok(Box::new(app::QuotaApp::new(&creation_context.egui_ctx)))
         }),
     )
 }

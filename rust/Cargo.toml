@@ -1,14 +1,16 @@
 [package]
 name = "token-quota-rust"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "Token 额度面板 Rust/egui 迁移原型"
+description = "Token 额度面板 Windows 版"
 
 [dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
 egui = "0.31"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+ureq = { version = "2.12", default-features = false, features = ["tls", "gzip"] }
 
 [profile.release]
 opt-level = 3
