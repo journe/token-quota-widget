@@ -158,9 +158,66 @@ release 构建：成功
 GUI 冒烟：双供应商成功、添加窗口与配置落盘验证通过
 ```
 
+## 第四轮：应用图标与安装器
+
+本轮已完成：
+
+- 新增深色额度环形应用图标，包含 16、24、32、48、64、128、256 七个 ICO 尺寸和 256 PNG。
+- `build.rs` 使用 `winresource` 将图标、文件说明、产品名、文件版本和原始文件名写入 exe。
+- 窗口图标通过 `include_bytes!` 嵌入 256 PNG，exe、窗口和安装程序使用一致图标。
+- 新增 Inno Setup 中文安装器，默认安装到 `%LOCALAPPDATA%\Programs\TokenQuotaWidget`，无需管理员权限。
+- 安装器创建开始菜单快捷方式和卸载入口，桌面快捷方式默认不勾选；静默安装不会自动启动。
+- 卸载会删除安装目录，但保留 `%APPDATA%\TokenQuotaWidget\config.json`。
+- `package.ps1` 校验 Cargo 版本后同时生成便携 ZIP 和安装包，支持 `-SkipInstaller` 只生成 ZIP。
+- 版本统一为 `0.4.0`，界面页脚同步显示 `Rust 0.4 · egui`。
+
+图标预览：
+
+![应用图标](./2026-11-20-rust-egui-icon.png)
+
+## 第四轮实测结果
+
+| 产物 | 大小 |
+|---|---:|
+| Rust/egui exe | 5,523,456 字节，约 5.27 MiB |
+| Rust/egui 便携 ZIP（含说明） | 2,878,286 字节，约 2.74 MiB |
+| Windows 安装包 | 4,375,461 字节，约 4.17 MiB |
+
+相比第三轮，exe 增加 89,600 字节，ZIP 增加 77,180 字节，主要来自应用图标与 Windows 版本资源。安装包比便携 ZIP 大约 1.43 MiB，差额主要是 Inno Setup 安装引擎和卸载器。
+
+exe SHA256：
+
+```text
+5A010188197C27EE7F565EFF6A5D747AAB7D5927C5381553DEF6141099BE3BAE
+```
+
+ZIP SHA256：
+
+```text
+62D4D14EA76B41A3411A0F8764B13F015A1F65052209D108A0C992579493C9CD
+```
+
+安装包 SHA256：
+
+```text
+8D782A6443B9E5D334A19494A4608245CD5109D7745F59FE28F107FCD661BE00
+```
+
+## 验证结果（第四轮）
+
+```text
+单元测试：66 passed
+集成测试：2 passed（真实 HTTP 请求与 401 映射）
+cargo fmt：通过
+cargo clippy --all-targets -- -D warnings：通过
+release 构建：成功
+exe 资源：图标 32x32 可提取，FileVersion/ProductVersion 均为 0.4.0
+安装器：静默安装、快捷方式、卸载器、卸载清理全部通过
+GUI 冒烟：窗口标题“Token 额度面板 · Rust”，进程响应正常，可正常关闭
+```
 ## 剩余工作
 
 - 系统托盘、开机启动和窗口置顶。
-- 应用图标、版本资源和安装器。
 - macOS 字体、窗口与打包适配。
 - 休眠恢复后的补偿刷新和更细的刷新状态提示。
+- 代码签名，减少 Windows SmartScreen 首次运行提示。

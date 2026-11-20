@@ -1,6 +1,6 @@
 # Rust / egui Windows 版
 
-本目录记录 Token 额度面板的 Rust + egui 迁移实现。当前版本为 `0.3.0`，仅面向 Windows，目标是保留原 Compose Desktop 版的核心额度查询与配置编辑能力，同时显著降低安装体积。
+本目录记录 Token 额度面板的 Rust + egui 迁移实现。当前版本为 `0.4.0`，仅面向 Windows，目标是保留原 Compose Desktop 版的核心额度查询与配置编辑能力，同时显著降低安装体积。
 
 ## 当前能力
 
@@ -15,6 +15,8 @@
 - “目录”按钮打开配置文件所在目录。
 - `--demo` 使用内置演示数据，不发起网络请求。
 - 中文字体直接使用 Windows 系统字体，不增加安装包体积。
+- exe、窗口和安装程序使用同一枚额度环形图标。
+- 提供中文 Inno Setup 安装包，包含开始菜单快捷方式、可选桌面快捷方式和卸载入口。
 
 ## 运行
 
@@ -77,7 +79,27 @@ $env:TOKENQUOTA_CONFIG = "C:\temp\tqw\config.json"
 - 新供应商 id 由主机名与 API Key 后 4 位生成，重复时追加 `-2`、`-3`。
 - 保存、删除、排序都直接写入 `config.json`；保存失败时在编辑窗口或顶部提示错误。
 
+## 图标与 Windows 资源
+
+- 图标源文件为 `rust/assets/app.ico`，包含 16、24、32、48、64、128、256 七个尺寸。
+- 窗口图标使用 `rust/assets/icon-256.png`，通过 `include_bytes!` 嵌入可执行文件。
+- `rust/build.rs` 使用 `winresource` 写入 exe 图标，以及 `FileDescription`、`ProductName`、`FileVersion`、`ProductVersion` 和 `OriginalFilename` 资源。
+- 安装程序使用同一枚 `app.ico`，安装包和卸载入口显示一致。
+- 图标由 `rust/tools/generate_icon.py` 生成，需要 Pillow；已提交生成后的资源，正常构建无需重新生成。
+
+重新生成图标：
+
+```powershell
+cd rust
+python tools/generate_icon.py
+```
+
 ## 构建与打包
+
+前置条件：
+
+- Rust stable 工具链。
+- Inno Setup 6，默认查找用户级或系统级安装目录；也可通过 `installer.ps1 -IsccPath` 指定 `ISCC.exe`。
 
 ```powershell
 cd rust
@@ -87,22 +109,52 @@ cargo build --release
 .\package.ps1
 ```
 
-`package.ps1` 会在 `rust/target/release/` 下生成便携 ZIP，包含 exe 和使用说明；构建失败时会直接报错，避免把旧 exe 打进压缩包。
+`package.ps1` 会先校验传入版本与 `Cargo.toml` 一致，然后：
+
+1. 构建 release exe。
+2. 在 `rust/target/release/` 下生成包含 exe 和 `使用说明.txt` 的便携 ZIP。
+3. 调用 `installer.ps1` 生成中文安装包，并输出 exe、ZIP、安装包的路径、大小与 SHA256。
+
+只生成便携 ZIP、不生成安装包：
+
+```powershell
+.\package.ps1 -SkipInstaller
+```
+
+单独重新生成安装包（要求 release exe 和使用说明已存在）：
+
+```powershell
+.\installer.ps1 -Version 0.4.0
+```
+
+## 安装器
+
+- 默认安装到 `%LOCALAPPDATA%\Programs\TokenQuotaWidget`，无需管理员权限。
+- 安装界面为简体中文，包含开始菜单快捷方式、卸载入口和默认不勾选的桌面快捷方式。
+- 安装完成后可勾选立即启动；静默安装不会自动启动。
+- 卸载时删除安装目录，不删除 `%APPDATA%\TokenQuotaWidget\config.json`，避免丢失配置和密钥。
 
 ## 代码结构
 
 ```text
-rust/src/
-├── app.rs          窗口生命周期与 eframe 入口
-├── app/            配置动作、刷新调度、打开目录
-├── config.rs       配置解析、归一化与校验
-├── main.rs         窗口入口
-├── model.rs        UI 卡片展示模型
-├── ui.rs           egui 主界面与拖拽排序
-├── ui/             卡片、编辑/删除窗口、主题
-├── editor/         供应商草稿、模板、配置写入与排序
-├── domain/         领域模型与展示文本
-└── provider/       HTTP 客户端、供应商适配器与仓库
+rust/
+├── assets/          应用图标（ICO 与窗口 PNG）
+├── build.rs         Windows 图标与版本资源
+├── installer/       Inno Setup 脚本与中文语言文件
+├── tools/           图标生成脚本
+├── src/
+│   ├── app.rs       窗口生命周期与 eframe 入口
+│   ├── app/         配置动作、刷新调度、打开目录
+│   ├── config.rs    配置解析、归一化与校验
+│   ├── main.rs      窗口入口
+│   ├── model.rs     UI 卡片展示模型
+│   ├── ui.rs        egui 主界面与拖拽排序
+│   ├── ui/          卡片、编辑/删除窗口、主题
+│   ├── editor/      供应商草稿、模板、配置写入与排序
+│   ├── domain/      领域模型与展示文本
+│   └── provider/    HTTP 客户端、供应商适配器与仓库
+├── package.ps1      构建、便携 ZIP 与安装包
+└── installer.ps1    Inno Setup 编译入口
 ```
 
 约束：
@@ -117,9 +169,11 @@ rust/src/
 - 单元测试 66 项，覆盖配置归一化、展示文本、四类供应商响应解析、错误映射、模板与 id 生成、添加/修改/删除/排序以及配置往返读写。
 - 集成测试 2 项，使用本地 TCP 服务器验证真实 `ureq` 请求、查询参数和认证头。
 - GUI 冒烟测试使用临时配置和本地 HTTP 服务：双供应商均返回成功，服务器收到带认证的 `GET /quota`，添加窗口可正常打开。
+- 安装器冒烟测试使用静默安装到临时目录，检查 exe、使用说明、开始菜单快捷方式和卸载器，再执行卸载并确认目录清理。
 
 ## 已知限制
 
-- 尚未实现托盘、开机启动、应用图标和安装器。
+- 尚未实现系统托盘、开机启动和窗口置顶。
 - 自动刷新在程序运行期间生效，没有系统休眠恢复后的补偿刷新。
 - 当前只有 Windows 产物；macOS 需要单独适配字体、窗口和打包。
+- 安装包未做代码签名，首次运行可能出现 Windows SmartScreen 提示。

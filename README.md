@@ -18,6 +18,16 @@
 
 尚未实现托盘、无边框窗口和更多内置供应商类型。
 
+## Rust / egui Windows 版
+
+仓库内的 `rust/` 是低体积 Windows 实现，当前版本 `0.4.0`，提供便携 ZIP 与中文安装包。构建需要 Rust 与 Inno Setup 6：
+
+```powershell
+cd rust
+.\package.ps1
+```
+
+产物位于 `rust/target/release/`：`token-quota-rust-0.4.0-windows-x64.zip` 和 `token-quota-rust-0.4.0-setup.exe`。详细说明见 `docs/rust-egui.md`。
 ## 常用命令
 
 ```powershell
@@ -33,6 +43,7 @@
 - onetoken 接口文档：`docs/providers/onetoken.md`
 - z.ai Coding Plan 接口文档：`docs/providers/zai-coding-plan.md`
 - CPA Token Usage 接口文档：`docs/providers/cpa-token-usage.md`
+- Rust / egui Windows 版：`docs/rust-egui.md`
 
 新对话可直接从实施计划 Task 1 开始开发。开始前建议先执行 `.\gradlew.bat build` 确认依赖可用。
 

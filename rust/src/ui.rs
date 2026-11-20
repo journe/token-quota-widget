@@ -222,7 +222,7 @@ fn empty_state(ui: &mut egui::Ui, state: &AppState) {
 
 fn footer(ui: &mut egui::Ui, state: &AppState) {
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Rust 0.3 · egui").size(10.0).color(MUTED));
+        ui.label(RichText::new("Rust 0.4 · egui").size(10.0).color(MUTED));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.label(
                 RichText::new(short_path(&state.config_path))

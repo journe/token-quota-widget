@@ -1,11 +1,21 @@
 ﻿param(
-    [string]$Version = "0.3.0"
+    [string]$Version = "0.4.0",
+    [switch]$SkipInstaller
 )
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Push-Location $root
 try {
+    $cargoToml = Get-Content (Join-Path $root "Cargo.toml") -Raw -Encoding UTF8
+    if ($cargoToml -notmatch '(?m)^version\s*=\s*"([^"]+)"') {
+        throw "无法从 Cargo.toml 读取版本号"
+    }
+    $cargoVersion = $Matches[1]
+    if ($Version -ne $cargoVersion) {
+        throw "打包版本 $Version 与 Cargo.toml 版本 $cargoVersion 不一致"
+    }
+
     cargo build --release
     if ($LASTEXITCODE -ne 0) {
         throw "cargo build 失败，退出码：$LASTEXITCODE"
@@ -47,18 +57,31 @@ try {
 
     $exeInfo = Get-Item $exe
     $zipInfo = Get-Item $zip
-    $exeHash = (Get-FileHash $exe -Algorithm SHA256).Hash
-    $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash
-    [pscustomobject]@{
+    $result = [ordered]@{
         Exe = $exeInfo.FullName
         ExeBytes = $exeInfo.Length
         ExeMiB = [math]::Round($exeInfo.Length / 1MB, 2)
         Zip = $zipInfo.FullName
         ZipBytes = $zipInfo.Length
         ZipMiB = [math]::Round($zipInfo.Length / 1MB, 2)
-        ExeSha256 = $exeHash
-        ZipSha256 = $zipHash
-    } | Format-List
+        ExeSha256 = (Get-FileHash $exe -Algorithm SHA256).Hash
+        ZipSha256 = (Get-FileHash $zip -Algorithm SHA256).Hash
+    }
+
+    if (-not $SkipInstaller) {
+        & (Join-Path $root "installer.ps1") -Version $Version
+        $setup = Join-Path $root "target\release\token-quota-rust-$Version-setup.exe"
+        if (-not (Test-Path $setup)) {
+            throw "未找到安装包：$setup"
+        }
+        $setupInfo = Get-Item $setup
+        $result.Installer = $setupInfo.FullName
+        $result.InstallerBytes = $setupInfo.Length
+        $result.InstallerMiB = [math]::Round($setupInfo.Length / 1MB, 2)
+        $result.InstallerSha256 = (Get-FileHash $setup -Algorithm SHA256).Hash
+    }
+
+    [pscustomobject]$result | Format-List
 }
 finally {
     Pop-Location
