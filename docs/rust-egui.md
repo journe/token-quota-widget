@@ -94,6 +94,39 @@ cd rust
 python tools/generate_icon.py
 ```
 
+## VS Code 开发
+
+用 VS Code 打开 `rust/` 目录（包含 `Cargo.toml`），首次打开会提示安装推荐扩展：
+
+- `rust-lang.rust-analyzer`
+- `vadimcn.vscode-lldb`
+- `tamasfe.even-better-toml`
+- `ms-vscode.powershell`
+
+项目已提供 `rust/.vscode/`：
+
+- `launch.json`：按 F5 选择“Rust: 演示模式 (debug)”或“Rust: 正常启动 (debug)”。
+- `tasks.json`：运行任务可执行测试、Clippy、格式化和打包。
+- `settings.json`：保存 Rust 文件时自动格式化，Clippy 检查所有 target，并排除 `target` 目录。
+- `extensions.json`：推荐扩展列表。
+
+调试使用 debug 构建，会显示控制台；release 构建是 Windows GUI 子系统，不显示控制台。
+
+前置条件：`cargo` 和 `rustc` 必须位于 PATH 中。本机已将以下目录加入当前用户的 PATH：
+
+- `%USERPROFILE%\.cargo\bin`
+- `%USERPROFILE%\.w64devkit\w64devkit\bin`（主要提供 `dlltool`，放在 PATH 末尾）
+
+同时设置了用户环境变量 `CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER`，指向 rustup 工具链自带的 MinGW gcc。新开的终端和重新启动的 VS Code 会自动继承，可用以下命令确认：
+
+```powershell
+cargo --version
+rustc --version
+where.exe dlltool
+```
+
+当前配置是用户级 PATH，只影响当前 Windows 用户；如需机器级 PATH，需要管理员权限。打包安装器还需要 Inno Setup 6。
+
 ## 构建与打包
 
 前置条件：

@@ -3,6 +3,8 @@ build/
 local.properties
 .idea/
 .vscode/
+!rust/.vscode/
+!rust/.vscode/**
 *.iml
 .kotlin/
 .DS_Store

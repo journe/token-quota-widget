@@ -28,6 +28,9 @@ cd rust
 ```
 
 产物位于 `rust/target/release/`：`token-quota-rust-0.4.0-windows-x64.zip` 和 `token-quota-rust-0.4.0-setup.exe`。详细说明见 `docs/rust-egui.md`。
+
+VS Code 开发配置位于 `rust/.vscode/`，用 VS Code 打开 `rust/` 目录即可使用调试、测试、Clippy 和打包任务。
+
 ## 常用命令
 
 ```powershell
