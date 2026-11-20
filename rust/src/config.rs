@@ -1,11 +1,11 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 pub const MIN_REFRESH_MINUTES: i64 = 1;
 pub const MAX_REFRESH_MINUTES: i64 = 60;
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct WidgetConfig {
     pub refresh_interval_minutes: i64,
@@ -21,7 +21,7 @@ impl Default for WidgetConfig {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ProviderConfig {
     pub id: String,
@@ -50,7 +50,7 @@ impl Default for ProviderConfig {
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct CustomJsonMapping {
     pub remaining_path: Option<String>,
@@ -172,6 +172,7 @@ impl WidgetConfig {
 pub enum ConfigError {
     NotFound(PathBuf),
     ReadFailed(String),
+    WriteFailed(String),
     ParseFailed(String),
 }
 
@@ -180,6 +181,7 @@ impl std::fmt::Display for ConfigError {
         match self {
             Self::NotFound(path) => write!(formatter, "未找到配置文件：{}", path.display()),
             Self::ReadFailed(message) => write!(formatter, "读取配置文件失败：{message}"),
+            Self::WriteFailed(message) => write!(formatter, "写入配置文件失败：{message}"),
             Self::ParseFailed(message) => write!(formatter, "配置文件格式错误：{message}"),
         }
     }

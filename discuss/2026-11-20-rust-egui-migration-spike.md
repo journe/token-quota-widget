@@ -100,10 +100,66 @@ cargo build --release
 
 本机验证环境使用临时 Rust GNU 工具链与 w64devkit 链接器，原因是未安装完整 MSVC Build Tools。CI 推荐直接使用 `windows-latest` 的 MSVC 工具链。
 
+## 第三轮：配置编辑与排序
+
+本轮已完成：
+
+- 添加、修改、删除供应商，保存后直接写入 `config.json` 并重新查询额度。
+- 五类模板：DeepSeek、onetoken、z.ai Coding Plan、CPA 本地用量、自定义；默认值与 Kotlin 版一致。
+- 编辑已有供应商时保留 id、位置和自定义 JSON 的额外映射字段。
+- 新供应商 id 使用主机名 + API Key 后 4 位生成，冲突时自动追加序号。
+- 卡片支持拖拽排序，也可从菜单选择“上移/下移”；排序立即落盘且不触发额度刷新。
+- 删除前显示确认窗口。
+- 配置不存在时允许直接“添加”创建配置。
+- 修复 `package.ps1` 在 exe 被占用时可能继续打包旧文件的问题：现在检查 `cargo build` 退出码。
+
+第三轮界面：
+
+![配置编辑器](./2026-11-20-rust-egui-editor.png)
+
+![双供应商查询结果](./2026-11-20-rust-egui-third-round.png)
+
+GUI 冒烟验证：
+
+- 本地 HTTP 服务收到两次 `GET /quota auth=present`。
+- 两张卡片均为绿色成功状态，无红色错误。
+- 点击“添加”可打开编辑器，模板与表单正常渲染。
+- 通过界面新增供应商后，`config.json` 出现生成的 id `api-example-com-cdef`，随后自动刷新。
+
+## 第三轮实测结果
+
+| 产物 | 大小 |
+|---|---:|
+| Rust/egui exe | 5,433,856 字节，约 5.18 MiB |
+| Rust/egui 便携 ZIP（含说明） | 2,801,106 字节，约 2.67 MiB |
+
+exe SHA256：
+
+```text
+B1219B96B0E5486411296691DC26E56810D6B9917D1B1DAB45F7EE0E2CBFB57B
+```
+
+ZIP SHA256：
+
+```text
+FC515FBBB6E85DB9BA9541007122783C656CDF65B538ABFB80960E4F6494286E
+```
+
+相比 Compose Desktop 便携 ZIP（127.97 MB），体积约缩小 97.9%。
+
+## 验证结果（第三轮）
+
+```text
+单元测试：66 passed
+集成测试：2 passed（真实 HTTP 请求与 401 映射）
+cargo fmt：通过
+cargo clippy --all-targets -- -D warnings：通过
+release 构建：成功
+GUI 冒烟：双供应商成功、添加窗口与配置落盘验证通过
+```
+
 ## 剩余工作
 
-- 配置编辑：添加、修改、删除供应商。
-- 供应商卡片拖拽排序。
 - 系统托盘、开机启动和窗口置顶。
 - 应用图标、版本资源和安装器。
 - macOS 字体、窗口与打包适配。

@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "0.2.0"
+    [string]$Version = "0.3.0"
 )
 
 $ErrorActionPreference = "Stop"
@@ -7,6 +7,9 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Push-Location $root
 try {
     cargo build --release
+    if ($LASTEXITCODE -ne 0) {
+        throw "cargo build 失败，退出码：$LASTEXITCODE"
+    }
 
     $exe = Join-Path $root "target\release\token-quota-rust.exe"
     if (-not (Test-Path $exe)) {

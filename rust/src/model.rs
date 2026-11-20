@@ -92,6 +92,7 @@ pub struct AppState {
     pub using_demo_data: bool,
     pub config_path: String,
     pub config_error: Option<String>,
+    pub notice: Option<String>,
 }
 
 impl AppState {
@@ -111,6 +112,7 @@ impl AppState {
             using_demo_data: true,
             config_path,
             config_error: None,
+            notice: None,
         }
     }
 
@@ -130,6 +132,7 @@ impl AppState {
             using_demo_data: false,
             config_path,
             config_error: None,
+            notice: None,
         }
     }
 
@@ -142,6 +145,7 @@ impl AppState {
             using_demo_data: false,
             config_path,
             config_error: Some(message),
+            notice: None,
         }
     }
 
@@ -174,6 +178,56 @@ impl AppState {
 
     pub fn providers(&self) -> &[ProviderConfig] {
         &self.providers
+    }
+
+    pub fn provider(&self, provider_id: &str) -> Option<&ProviderConfig> {
+        self.providers
+            .iter()
+            .find(|provider| provider.id == provider_id)
+    }
+
+    pub fn set_providers_loading(&mut self, providers: Vec<ProviderConfig>) {
+        self.cards = providers
+            .iter()
+            .map(|provider| {
+                ProviderCard::from_snapshot(provider, &QuotaSnapshot::loading(&provider.id))
+            })
+            .collect();
+        self.providers = providers;
+        self.last_updated = None;
+        self.notice = None;
+    }
+
+    pub fn reorder_provider(&mut self, from_index: usize, to_index: usize) -> bool {
+        if from_index >= self.providers.len() {
+            return false;
+        }
+        let bounded = to_index.min(self.providers.len().saturating_sub(1));
+        if from_index == bounded {
+            return true;
+        }
+        let provider = self.providers.remove(from_index);
+        self.providers.insert(bounded, provider);
+        let order = self
+            .providers
+            .iter()
+            .map(|provider| provider.id.as_str())
+            .collect::<Vec<_>>();
+        self.cards.sort_by_key(|card| {
+            order
+                .iter()
+                .position(|id| *id == card.provider_id)
+                .unwrap_or(usize::MAX)
+        });
+        true
+    }
+
+    pub fn set_notice(&mut self, message: impl Into<String>) {
+        self.notice = Some(message.into());
+    }
+
+    pub fn clear_notice(&mut self) {
+        self.notice = None;
     }
 
     pub fn last_updated_text(&self) -> String {
@@ -289,74 +343,5 @@ fn window(label: &str, used: f64, resets_at: DateTime<Utc>) -> QuotaWindow {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::config::parse_config;
-
-    #[test]
-    fn demo_state_contains_success_loading_and_error_states() {
-        let state = AppState::demo("demo".into());
-        assert_eq!(state.cards.len(), 4);
-        assert!(state
-            .cards
-            .iter()
-            .any(|card| card.status == CardStatus::Success));
-        assert!(state
-            .cards
-            .iter()
-            .any(|card| card.status == CardStatus::Error));
-        assert!(state.cards[2].amount.contains("已用"));
-        assert!(state.using_demo_data);
-    }
-
-    #[test]
-    fn config_state_uses_normalized_providers_and_loading_cards() {
-        let config = parse_config(
-            r#"{"providers":[
-                {"id":"one","name":"OneToken","type":"onetoken","enabled":true},
-                {"id":"off","name":"停用","type":"onetoken","enabled":false}
-            ]}"#,
-        )
-        .expect("配置应可解析");
-        let state = AppState::from_config(&config, "test".into());
-        assert_eq!(state.cards.len(), 1);
-        assert_eq!(state.cards[0].name, "OneToken");
-        assert_eq!(state.cards[0].status, CardStatus::Loading);
-        assert!(!state.using_demo_data);
-    }
-
-    #[test]
-    fn apply_snapshots_keeps_order_and_isolates_errors() {
-        let config = parse_config(
-            r#"{"providers":[
-                {"id":"a","name":"A","type":"onetoken"},
-                {"id":"b","name":"B","type":"custom-json"}
-            ]}"#,
-        )
-        .expect("配置应可解析");
-        let mut state = AppState::from_config(&config, "test".into());
-        state.apply_snapshots(&[
-            QuotaSnapshot::error("b", "网络请求失败"),
-            QuotaSnapshot::success("a"),
-        ]);
-        assert_eq!(state.cards.len(), 2);
-        assert_eq!(state.cards[0].provider_id, "a");
-        assert_eq!(state.cards[1].status, CardStatus::Error);
-        assert_eq!(state.cards[1].amount, "网络请求失败");
-    }
-
-    #[test]
-    fn computes_remaining_progress_for_amounts_and_weekly_window() {
-        let state = AppState::demo("demo".into());
-        assert!((state.cards[0].remaining_percent.unwrap() - 0.74316).abs() < 0.001);
-        assert!((state.cards[1].remaining_percent.unwrap() - 0.875).abs() < 0.001);
-        assert_eq!(state.cards[3].remaining_percent, None);
-    }
-
-    #[test]
-    fn config_error_state_keeps_message_for_empty_screen() {
-        let state = AppState::config_error("test".into(), "配置文件格式错误".into());
-        assert!(state.cards.is_empty());
-        assert_eq!(state.config_error.as_deref(), Some("配置文件格式错误"));
-    }
-}
+#[path = "model_tests.rs"]
+mod tests;
