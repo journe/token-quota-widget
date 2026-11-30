@@ -22,8 +22,8 @@
 
 ```powershell
 cd rust
-cargo run --release
-cargo run --release -- --demo
+cargo run --release -p token-quota-egui
+cargo run --release -p token-quota-egui -- --demo
 ```
 
 release 构建使用 Windows GUI 子系统，双击 exe 不会弹出控制台。
@@ -83,7 +83,7 @@ $env:TOKENQUOTA_CONFIG = "C:\temp\tqw\config.json"
 
 - 图标源文件为 `rust/assets/app.ico`，包含 16、24、32、48、64、128、256 七个尺寸。
 - 窗口图标使用 `rust/assets/icon-256.png`，通过 `include_bytes!` 嵌入可执行文件。
-- `rust/build.rs` 使用 `winresource` 写入 exe 图标，以及 `FileDescription`、`ProductName`、`FileVersion`、`ProductVersion` 和 `OriginalFilename` 资源。
+- `rust/crates/egui-app/build.rs` 使用 `winresource` 写入 exe 图标，以及 `FileDescription`、`ProductName`、`FileVersion`、`ProductVersion` 和 `OriginalFilename` 资源。
 - 安装程序使用同一枚 `app.ico`，安装包和卸载入口显示一致。
 - 图标由 `rust/tools/generate_icon.py` 生成，需要 Pillow；已提交生成后的资源，正常构建无需重新生成。
 
@@ -102,11 +102,13 @@ python tools/generate_icon.py
 - `vadimcn.vscode-lldb`
 - `tamasfe.even-better-toml`
 - `ms-vscode.powershell`
+- `svelte.svelte-vscode`
+- `tauri-apps.tauri-vscode`
 
 项目已提供 `rust/.vscode/`：
 
 - `launch.json`：按 F5 选择“Rust: 演示模式 (debug)”或“Rust: 正常启动 (debug)”。
-- `tasks.json`：运行任务可执行测试、Clippy、格式化和打包。
+- `tasks.json`：运行 egui 测试、Clippy、格式化、打包，以及 Tauri 开发、Windows 安装包和前端检查。
 - `settings.json`：保存 Rust 文件时自动格式化，Clippy 检查所有 target，并排除 `target` 目录。
 - `extensions.json`：推荐扩展列表。
 
@@ -136,9 +138,9 @@ where.exe dlltool
 
 ```powershell
 cd rust
-cargo test
-cargo fmt --check
-cargo build --release
+cargo test --workspace
+cargo fmt --all
+cargo build --release -p token-quota-egui
 .\package.ps1
 ```
 
@@ -209,8 +211,8 @@ rust/
 
 ## 验证
 
-- 单元测试 66 项，覆盖配置归一化、展示文本、四类供应商响应解析、错误映射、模板与 id 生成、添加/修改/删除/排序以及配置往返读写。
-- 集成测试 2 项，使用本地 TCP 服务器验证真实 `ureq` 请求、查询参数和认证头。
+- 单元测试 74 项，覆盖配置归一化、展示文本、四类供应商响应解析、错误映射、模板与 id 生成、添加/修改/删除/排序以及配置往返读写。
+- 集成测试 2 项，使用本地 TCP 服务器验证真实 `ureq` 请求、查询参数和认证头；Tauri 壳另有 10 项命令与 DTO 测试。
 - GUI 冒烟测试使用临时配置和本地 HTTP 服务：双供应商均返回成功，服务器收到带认证的 `GET /quota`，添加窗口可正常打开。
 - 安装器冒烟测试使用静默安装到临时目录，检查 exe、使用说明、开始菜单快捷方式和卸载器，再执行卸载并确认目录清理。
 
@@ -218,5 +220,5 @@ rust/
 
 - 尚未实现系统托盘、开机启动和窗口置顶。
 - 自动刷新在程序运行期间生效，没有系统休眠恢复后的补偿刷新。
-- 当前只有 Windows 产物；macOS 需要单独适配字体、窗口和打包。
+- egui 版目前仅支持 Windows；macOS 请使用 Tauri 双平台版。
 - 安装包未做代码签名，首次运行可能出现 Windows SmartScreen 提示。
