@@ -1,5 +1,6 @@
 pub mod auto_refresh;
 pub mod commands;
+pub mod desktop;
 pub mod dto;
 pub mod service;
 pub mod state;
@@ -14,10 +15,23 @@ pub fn run() {
     let service = Arc::new(QuotaService::new(config_path));
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            desktop::show_main(app);
+        }))
         .manage(Arc::clone(&service))
         .setup(move |app| {
+            #[cfg(target_os = "macos")]
+            app.handle()
+                .set_activation_policy(tauri::ActivationPolicy::Accessory)?;
+            desktop::setup_tray(app.handle())?;
             auto_refresh::spawn_auto_refresh(app.handle().clone(), Arc::clone(&service));
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::quota::get_app_view,
