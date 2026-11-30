@@ -3,8 +3,8 @@ mod draft;
 mod reorder;
 mod store;
 
-pub use apply::{move_provider, remove_provider, upsert_provider};
-pub use draft::{generate_provider_id, ProviderDraft, ProviderTemplate};
+pub use apply::{move_provider, remove_provider, upsert_config, upsert_provider};
+pub use draft::{generate_provider_id, ProviderDraft, ProviderTemplate, TemplateDefaults};
 pub use reorder::resolve_target_index;
 pub use store::save_config;
 

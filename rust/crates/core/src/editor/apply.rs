@@ -10,13 +10,20 @@ pub fn upsert_provider(
     if !draft.is_complete() {
         return Err("请填写全部必填字段");
     }
+    upsert_config(providers, draft.to_provider(), editing_id)
+}
+
+pub fn upsert_config(
+    providers: &[ProviderConfig],
+    mut provider: ProviderConfig,
+    editing_id: Option<&str>,
+) -> Result<Vec<ProviderConfig>, &'static str> {
     let mut next = providers.to_vec();
-    let mut provider = draft.to_provider();
     if let Some(editing_id) = editing_id {
-        provider.id = editing_id.to_string();
         let Some(index) = next.iter().position(|existing| existing.id == editing_id) else {
             return Err("供应商不存在，可能已被删除");
         };
+        provider.id = editing_id.to_string();
         next[index] = provider;
         return Ok(next);
     }

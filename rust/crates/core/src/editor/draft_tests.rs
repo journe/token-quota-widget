@@ -178,3 +178,26 @@ fn template_labels_are_stable() {
     assert_eq!(ProviderTemplate::CpaTokenUsage.label(), "CPA 本地用量");
     assert_eq!(ProviderTemplate::Custom.label(), "自定义");
 }
+
+#[test]
+fn template_defaults_match_provider_presets() {
+    let deepseek = ProviderTemplate::DeepSeek.defaults();
+    assert_eq!(deepseek.base_url, DEEP_SEEK_BASE_URL);
+    assert_eq!(deepseek.endpoint, DEEP_SEEK_ENDPOINT);
+    assert_eq!(
+        deepseek.mapping.remaining_path.as_deref(),
+        Some(DEEP_SEEK_REMAINING_PATH)
+    );
+    assert_eq!(
+        deepseek.mapping.currency_path.as_deref(),
+        Some(DEEP_SEEK_CURRENCY_PATH)
+    );
+
+    let cpa = ProviderTemplate::CpaTokenUsage.defaults();
+    assert_eq!(cpa.base_url, CPA_BASE_URL);
+    assert_eq!(cpa.endpoint, CPA_ENDPOINT);
+
+    let custom = ProviderTemplate::Custom.defaults();
+    assert!(custom.base_url.is_empty());
+    assert!(custom.endpoint.is_empty());
+}

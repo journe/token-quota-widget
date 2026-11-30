@@ -12,6 +12,13 @@ const ZAI_ENDPOINT: &str = "/api/monitor/usage/quota/limit";
 const CPA_BASE_URL: &str = "http://127.0.0.1:8317";
 const CPA_ENDPOINT: &str = "/v0/management/plugins/cap-token-usage-tracker/stats";
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TemplateDefaults {
+    pub base_url: String,
+    pub endpoint: String,
+    pub mapping: CustomJsonMapping,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProviderTemplate {
     DeepSeek,
@@ -22,6 +29,14 @@ pub enum ProviderTemplate {
 }
 
 impl ProviderTemplate {
+    pub fn defaults(self) -> TemplateDefaults {
+        TemplateDefaults {
+            base_url: self.base_url().to_string(),
+            endpoint: self.endpoint().to_string(),
+            mapping: self.default_mapping(),
+        }
+    }
+
     pub const ALL: [ProviderTemplate; 5] = [
         ProviderTemplate::DeepSeek,
         ProviderTemplate::OneToken,

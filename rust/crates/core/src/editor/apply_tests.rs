@@ -85,3 +85,37 @@ fn move_provider_reorders_and_ignores_out_of_range() {
     let unchanged = move_provider(&providers, 1, 1).expect("原地不动");
     assert_eq!(unchanged.len(), 3);
 }
+
+#[test]
+fn upsert_config_generates_id_and_keeps_editing_id() {
+    let existing = vec![provider("old")];
+    let new_provider = ProviderConfig {
+        name: "新".into(),
+        base_url: "https://b.example.com".into(),
+        api_key: "key-wxyz".into(),
+        ..provider("")
+    };
+    let added = upsert_config(&existing, new_provider, None).expect("应可新增");
+    assert_eq!(added.len(), 2);
+    assert_eq!(added[1].id, "b-example-com-wxyz");
+    assert_eq!(added[1].name, "新");
+
+    let edited = ProviderConfig {
+        id: "ignored".into(),
+        name: "改名".into(),
+        ..added[0].clone()
+    };
+    let updated = upsert_config(&added, edited, Some("old")).expect("应可修改");
+    assert_eq!(updated[0].id, "old");
+    assert_eq!(updated[0].name, "改名");
+}
+
+#[test]
+fn upsert_config_rejects_duplicate_id() {
+    let existing = vec![provider("dup")];
+    let duplicate = provider("dup");
+    assert_eq!(
+        upsert_config(&existing, duplicate, None).unwrap_err(),
+        "供应商 id 已存在，请修改名称或 API Key"
+    );
+}
