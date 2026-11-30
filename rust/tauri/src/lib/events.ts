@@ -1,0 +1,13 @@
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { AppView } from "./types";
+
+export const events = {
+  onRefreshStarted: (handler: () => void): Promise<UnlistenFn> =>
+    listen("quota://refresh-started", () => handler()),
+  onRefreshed: (handler: (view: AppView) => void): Promise<UnlistenFn> =>
+    listen<AppView>("quota://refreshed", (event) => handler(event.payload)),
+  onConfigChanged: (handler: (view: AppView) => void): Promise<UnlistenFn> =>
+    listen<AppView>("quota://config-changed", (event) => handler(event.payload)),
+  onNotice: (handler: (message: string) => void): Promise<UnlistenFn> =>
+    listen<string>("quota://notice", (event) => handler(event.payload)),
+};
