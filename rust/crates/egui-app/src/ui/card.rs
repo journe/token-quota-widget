@@ -1,7 +1,7 @@
 use super::theme::*;
 use super::UiAction;
 use egui::{Color32, RichText, Stroke};
-use token_quota_rust::model::{CardStatus, ProviderCard};
+use token_quota_core::model::{CardStatus, ProviderCard};
 
 pub fn provider_card(
     ui: &mut egui::Ui,

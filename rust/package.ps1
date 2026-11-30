@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$Version = "0.4.0",
     [switch]$SkipInstaller
 )
@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Push-Location $root
 try {
-    $cargoToml = Get-Content (Join-Path $root "Cargo.toml") -Raw -Encoding UTF8
+    $cargoToml = Get-Content (Join-Path $root "crates\egui-app\Cargo.toml") -Raw -Encoding UTF8
     if ($cargoToml -notmatch '(?m)^version\s*=\s*"([^"]+)"') {
         throw "无法从 Cargo.toml 读取版本号"
     }
@@ -16,7 +16,7 @@ try {
         throw "打包版本 $Version 与 Cargo.toml 版本 $cargoVersion 不一致"
     }
 
-    cargo build --release
+    cargo build --release -p token-quota-egui
     if ($LASTEXITCODE -ne 0) {
         throw "cargo build 失败，退出码：$LASTEXITCODE"
     }

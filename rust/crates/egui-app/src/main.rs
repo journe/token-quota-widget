@@ -3,7 +3,7 @@
 mod app;
 mod ui;
 
-const ICON_PNG: &[u8] = include_bytes!("../assets/icon-256.png");
+const ICON_PNG: &[u8] = include_bytes!("../../../assets/icon-256.png");
 
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {

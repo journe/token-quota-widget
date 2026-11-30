@@ -1,6 +1,6 @@
 use super::theme::*;
 use egui::{Align2, Color32, RichText, Stroke};
-use token_quota_rust::editor::{EditorState, ProviderTemplate};
+use token_quota_core::editor::{EditorState, ProviderTemplate};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EditorOutcome {

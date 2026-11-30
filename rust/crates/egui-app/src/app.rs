@@ -3,12 +3,12 @@ use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
 use std::time::Instant;
-use token_quota_rust::config::{default_config_path, load_config, ConfigError, WidgetConfig};
-use token_quota_rust::domain::model::QuotaSnapshot;
-use token_quota_rust::editor::EditorState;
-use token_quota_rust::model::AppState;
-use token_quota_rust::provider::http::UreqClient;
-use token_quota_rust::provider::repository::QuotaRepository;
+use token_quota_core::config::{default_config_path, load_config, ConfigError, WidgetConfig};
+use token_quota_core::domain::model::QuotaSnapshot;
+use token_quota_core::editor::EditorState;
+use token_quota_core::model::AppState;
+use token_quota_core::provider::http::UreqClient;
+use token_quota_core::provider::repository::QuotaRepository;
 
 mod actions;
 mod folder;

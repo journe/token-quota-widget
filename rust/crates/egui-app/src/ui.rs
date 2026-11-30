@@ -1,6 +1,6 @@
 use egui::{Color32, FontData, FontDefinitions, FontFamily, RichText, Stroke};
 use std::fs;
-use token_quota_rust::model::AppState;
+use token_quota_core::model::AppState;
 
 mod card;
 mod dialog;

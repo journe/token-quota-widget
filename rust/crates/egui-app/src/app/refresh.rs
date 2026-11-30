@@ -1,7 +1,7 @@
 use super::QuotaApp;
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
-use token_quota_rust::config::{MAX_REFRESH_MINUTES, MIN_REFRESH_MINUTES};
+use token_quota_core::config::{MAX_REFRESH_MINUTES, MIN_REFRESH_MINUTES};
 
 const DEMO_REFRESH_DELAY: Duration = Duration::from_millis(600);
 

@@ -1,10 +1,10 @@
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::thread;
-use token_quota_rust::config::ProviderConfig;
-use token_quota_rust::domain::model::QuotaLoadState;
-use token_quota_rust::provider::http::UreqClient;
-use token_quota_rust::provider::onetoken;
+use token_quota_core::config::ProviderConfig;
+use token_quota_core::domain::model::QuotaLoadState;
+use token_quota_core::provider::http::UreqClient;
+use token_quota_core::provider::onetoken;
 
 fn serve_once(status: u16, body: &'static str) -> (String, thread::JoinHandle<String>) {
     let listener = TcpListener::bind("127.0.0.1:0").expect("本地端口应可监听");

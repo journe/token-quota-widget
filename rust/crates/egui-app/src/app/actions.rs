@@ -1,7 +1,7 @@
 use super::{ui, DeleteTarget, QuotaApp};
 use std::time::Instant;
-use token_quota_rust::config::ProviderConfig;
-use token_quota_rust::editor::{
+use token_quota_core::config::ProviderConfig;
+use token_quota_core::editor::{
     move_provider, remove_provider, save_config, upsert_provider, EditorState,
 };
 
