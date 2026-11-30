@@ -35,6 +35,7 @@ export interface Card {
 
 export interface AppView {
   cards: Card[];
+  providers: ProviderView[];
   refreshing: boolean;
   lastUpdated: string;
   usingDemoData: boolean;

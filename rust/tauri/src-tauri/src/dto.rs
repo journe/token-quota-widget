@@ -7,6 +7,7 @@ use token_quota_core::model::{AppState, CardStatus, ProviderCard};
 #[serde(rename_all = "camelCase")]
 pub struct AppViewDto {
     pub cards: Vec<CardDto>,
+    pub providers: Vec<ProviderViewDto>,
     pub refreshing: bool,
     pub last_updated: String,
     pub using_demo_data: bool,
@@ -88,9 +89,14 @@ pub struct TemplateDto {
 }
 
 impl AppViewDto {
-    pub fn from_state(state: &AppState, refresh_interval_minutes: i64) -> Self {
+    pub fn from_state(
+        state: &AppState,
+        refresh_interval_minutes: i64,
+        providers: &[ProviderConfig],
+    ) -> Self {
         Self {
             cards: state.cards.iter().map(CardDto::from_card).collect(),
+            providers: providers.iter().map(ProviderViewDto::from_config).collect(),
             refreshing: state.refreshing,
             last_updated: state.last_updated_text(),
             using_demo_data: state.using_demo_data,
@@ -190,7 +196,7 @@ mod tests {
     #[test]
     fn card_status_maps_to_lowercase_string() {
         let state = AppState::demo("C:\\demo".into());
-        let view = AppViewDto::from_state(&state, 5);
+        let view = AppViewDto::from_state(&state, 5, &[]);
         assert_eq!(view.cards[0].status, "success");
         assert_eq!(view.cards[3].status, "error");
         assert_eq!(view.refresh_interval_minutes, 5);
@@ -218,5 +224,25 @@ mod tests {
         assert!(draft.api_key.is_none());
         assert!(draft.id.is_none());
         assert!(draft.enabled.is_none());
+    }
+
+    #[test]
+    fn app_view_includes_provider_fields_without_api_key() {
+        let provider = ProviderConfig {
+            id: "one".into(),
+            name: "One".into(),
+            provider_type: "onetoken".into(),
+            base_url: "https://api.example.com".into(),
+            api_key: "super-secret-key".into(),
+            ..ProviderConfig::default()
+        };
+        let state = AppState::demo("C:\\demo".into());
+        let view = AppViewDto::from_state(&state, 5, std::slice::from_ref(&provider));
+        assert_eq!(view.providers.len(), 1);
+        assert!(view.providers[0].has_api_key);
+        let json = serde_json::to_string(&view).unwrap();
+        assert!(!json.contains("super-secret-key"));
+        assert!(!json.contains("apiKey"));
+        assert!(json.contains("\"hasApiKey\":true"));
     }
 }

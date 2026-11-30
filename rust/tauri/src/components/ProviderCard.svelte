@@ -2,16 +2,76 @@
   import type { Card } from "../lib/types";
   import QuotaRows from "./QuotaRows.svelte";
 
-  let { card }: { card: Card } = $props();
+  interface Props {
+    card: Card;
+    index: number;
+    total: number;
+    editable: boolean;
+    dragging: boolean;
+    dragOver: boolean;
+    onEdit: () => void;
+    onDelete: () => void;
+    onMoveUp: () => void;
+    onMoveDown: () => void;
+    onDragStart: (index: number, event: DragEvent) => void;
+    onDragOver: (index: number, event: DragEvent) => void;
+    onDrop: (index: number) => void;
+    onDragEnd: () => void;
+  }
+
+  let {
+    card,
+    index,
+    total,
+    editable,
+    dragging,
+    dragOver,
+    onEdit,
+    onDelete,
+    onMoveUp,
+    onMoveDown,
+    onDragStart,
+    onDragOver,
+    onDrop,
+    onDragEnd,
+  }: Props = $props();
+
+  let menuOpen = $state(false);
+  let menuWrap = $state<HTMLDivElement>();
 
   const percent = $derived(
     card.remainingPercent === null
       ? null
       : Math.min(1, Math.max(0, card.remainingPercent)),
   );
+
+  function handleWindowClick(event: MouseEvent) {
+    if (menuOpen && menuWrap && !menuWrap.contains(event.target as Node)) {
+      menuOpen = false;
+    }
+  }
+
+  function choose(action: () => void) {
+    menuOpen = false;
+    action();
+  }
 </script>
 
-<article class="card status-{card.status}">
+<svelte:window onclick={handleWindowClick} />
+
+<article
+  class="card provider-card status-{card.status}"
+  class:dragging
+  class:dragOver
+  draggable="true"
+  ondragstart={(event) => onDragStart(index, event)}
+  ondragover={(event) => onDragOver(index, event)}
+  ondrop={(event) => {
+    event.preventDefault();
+    onDrop(index);
+  }}
+  ondragend={onDragEnd}
+>
   <div class="top">
     <span class="dot"></span>
     <div class="identity">
@@ -19,6 +79,47 @@
       <p>{card.subtitle}</p>
     </div>
     <span class="badge">{card.badge}</span>
+    {#if total > 1}
+      <span class="grip" title="拖动排序" aria-hidden="true">⠿</span>
+    {/if}
+    <div class="menu-wrap" bind:this={menuWrap}>
+      <button
+        class="menu-button"
+        type="button"
+        aria-label="供应商操作"
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        onclick={() => (menuOpen = !menuOpen)}
+      >
+        ⋯
+      </button>
+      {#if menuOpen}
+        <div class="menu" role="menu">
+          {#if editable}
+            <button type="button" role="menuitem" onclick={() => choose(onEdit)}>编辑</button>
+          {/if}
+          <button
+            type="button"
+            role="menuitem"
+            disabled={index === 0}
+            onclick={() => choose(onMoveUp)}
+          >
+            上移
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={index === total - 1}
+            onclick={() => choose(onMoveDown)}
+          >
+            下移
+          </button>
+          <button class="danger" type="button" role="menuitem" onclick={() => choose(onDelete)}>
+            删除
+          </button>
+        </div>
+      {/if}
+    </div>
   </div>
 
   <div class="amount" class:error={card.status === "error"}>{card.amount}</div>
@@ -34,130 +135,3 @@
     <QuotaRows quotaWindowRows={card.quotaWindowRows} usageRows={card.usageRows} />
   {/if}
 </article>
-
-<style>
-  .card {
-    padding: var(--space-card);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    background: var(--color-card);
-  }
-
-  .top {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-  }
-
-  .dot {
-    width: 8px;
-    height: 8px;
-    flex: none;
-    border-radius: 50%;
-    background: var(--color-muted);
-  }
-
-  .status-success .dot {
-    background: var(--color-green);
-  }
-
-  .status-loading .dot {
-    background: var(--color-amber);
-  }
-
-  .status-error .dot {
-    background: var(--color-red);
-  }
-
-  .identity {
-    min-width: 0;
-    flex: 1;
-  }
-
-  h2 {
-    margin: 0;
-    overflow: hidden;
-    color: var(--color-text);
-    font-size: 16px;
-    font-weight: 700;
-    line-height: 1.25;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  p {
-    margin: 2px 0 0;
-    overflow: hidden;
-    color: var(--color-muted);
-    font-size: 11px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .badge {
-    flex: none;
-    padding: 3px 8px;
-    border-radius: var(--radius-badge);
-    background: color-mix(in srgb, var(--color-muted) 14%, transparent);
-    color: var(--color-muted);
-    font-size: 11px;
-    line-height: 1.2;
-  }
-
-  .status-success .badge {
-    background: color-mix(in srgb, var(--color-green) 14%, transparent);
-    color: var(--color-green);
-  }
-
-  .status-loading .badge {
-    background: color-mix(in srgb, var(--color-amber) 14%, transparent);
-    color: var(--color-amber);
-  }
-
-  .status-error .badge {
-    background: color-mix(in srgb, var(--color-red) 14%, transparent);
-    color: var(--color-red);
-  }
-
-  .amount {
-    margin-top: 10px;
-    color: var(--color-text);
-    font-size: 26px;
-    font-weight: 700;
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .amount.error {
-    color: var(--color-red);
-  }
-
-  .updated {
-    margin-top: 2px;
-    color: var(--color-muted);
-    font-size: 11px;
-  }
-
-  .progress {
-    height: var(--progress-height);
-    margin-top: 10px;
-    overflow: hidden;
-    border-radius: 2px;
-    background: var(--color-track);
-  }
-
-  .progress span {
-    display: block;
-    height: 100%;
-    border-radius: 2px;
-    background: var(--color-green);
-  }
-
-  .status-loading .progress span {
-    background: var(--color-amber);
-  }
-
-  .status-error .progress span {
-    background: var(--color-red);
-  }
-</style>

@@ -77,13 +77,9 @@ impl QuotaService {
     }
 
     pub fn load(&self) -> AppViewDto {
-        let refresh_interval = self
-            .config
-            .read()
-            .expect("配置锁未被污染")
-            .refresh_interval_minutes;
+        let config = self.config.read().expect("配置锁未被污染");
         let state = self.state.read().expect("状态锁未被污染");
-        AppViewDto::from_state(&state, refresh_interval)
+        AppViewDto::from_state(&state, config.refresh_interval_minutes, &config.providers)
     }
 
     pub fn refresh(&self, sink: Arc<dyn EventSink>) -> bool {
@@ -102,7 +98,6 @@ impl QuotaService {
         sink.emit(ServiceEvent::RefreshStarted);
         let refresh = Arc::clone(&self.refresh);
         let state = Arc::clone(&self.state);
-        let config_store = Arc::clone(&self.config);
         let refreshing = Arc::clone(&self.refreshing);
         let last_refresh = Arc::clone(&self.last_refresh);
 
@@ -116,12 +111,8 @@ impl QuotaService {
             *last_refresh.lock().expect("刷新时间锁未被污染") = Instant::now();
             refreshing.store(false, Ordering::SeqCst);
             let view = {
-                let refresh_interval = config_store
-                    .read()
-                    .expect("配置锁未被污染")
-                    .refresh_interval_minutes;
                 let state = state.read().expect("状态锁未被污染");
-                AppViewDto::from_state(&state, refresh_interval)
+                AppViewDto::from_state(&state, config.refresh_interval_minutes, &config.providers)
             };
             sink.emit(ServiceEvent::Refreshed(view));
         });

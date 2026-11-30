@@ -1,0 +1,207 @@
+.provider-card {
+  padding: var(--space-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  transition:
+    border-color 120ms ease,
+    opacity 120ms ease;
+}
+
+.provider-card.dragging {
+  opacity: 0.5;
+}
+
+.provider-card.dragOver {
+  border-color: var(--color-green);
+  box-shadow: inset 0 0 0 1px var(--color-green);
+}
+
+.provider-card .top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.provider-card .dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-muted);
+}
+
+.provider-card.status-success .dot {
+  background: var(--color-green);
+}
+
+.provider-card.status-loading .dot {
+  background: var(--color-amber);
+}
+
+.provider-card.status-error .dot {
+  background: var(--color-red);
+}
+
+.provider-card .identity {
+  min-width: 0;
+  flex: 1;
+}
+
+.provider-card h2 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.provider-card p {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.provider-card .badge {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: var(--radius-badge);
+  background: color-mix(in srgb, var(--color-muted) 14%, transparent);
+  color: var(--color-muted);
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.provider-card.status-success .badge {
+  background: color-mix(in srgb, var(--color-green) 14%, transparent);
+  color: var(--color-green);
+}
+
+.provider-card.status-loading .badge {
+  background: color-mix(in srgb, var(--color-amber) 14%, transparent);
+  color: var(--color-amber);
+}
+
+.provider-card.status-error .badge {
+  background: color-mix(in srgb, var(--color-red) 14%, transparent);
+  color: var(--color-red);
+}
+
+.provider-card .grip {
+  flex: none;
+  color: var(--color-muted);
+  font-size: 14px;
+  cursor: grab;
+  user-select: none;
+}
+
+.provider-card .menu-wrap {
+  position: relative;
+  flex: none;
+}
+
+.provider-card .menu-button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.provider-card .menu-button:hover {
+  background: color-mix(in srgb, var(--color-muted) 16%, transparent);
+  color: var(--color-text);
+}
+
+.provider-card .menu {
+  position: absolute;
+  top: 28px;
+  right: 0;
+  z-index: 10;
+  min-width: 96px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 38%);
+}
+
+.provider-card .menu button {
+  display: block;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.provider-card .menu button:hover:not(:disabled) {
+  background: var(--color-card);
+}
+
+.provider-card .menu button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.provider-card .menu .danger {
+  color: var(--color-red);
+}
+
+.provider-card .amount {
+  margin-top: 10px;
+  color: var(--color-text);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.provider-card .amount.error {
+  color: var(--color-red);
+}
+
+.provider-card .updated {
+  margin-top: 2px;
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.provider-card .progress {
+  height: var(--progress-height);
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-track);
+}
+
+.provider-card .progress span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--color-green);
+}
+
+.provider-card.status-loading .progress span {
+  background: var(--color-amber);
+}
+
+.provider-card.status-error .progress span {
+  background: var(--color-red);
+}

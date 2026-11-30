@@ -1,17 +1,12 @@
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { api } from "./api";
+import { messageOf } from "./errors";
 import { events } from "./events";
-import type { AppView } from "./types";
-
-function messageOf(cause: unknown): string {
-  if (cause instanceof Error) {
-    return cause.message;
-  }
-  return typeof cause === "string" ? cause : JSON.stringify(cause);
-}
+import type { AppView, ProviderDraft, Template } from "./types";
 
 export function createViewState() {
   let view = $state<AppView | null>(null);
+  let templates = $state<Template[]>([]);
   let loading = $state(true);
   let error = $state<string | null>(null);
   let unlisteners: UnlistenFn[] = [];
@@ -53,6 +48,32 @@ export function createViewState() {
     }
   }
 
+  async function addProvider(draft: ProviderDraft) {
+    apply(await api.addProvider(draft));
+  }
+
+  async function updateProvider(draft: ProviderDraft) {
+    apply(await api.updateProvider(draft));
+  }
+
+  async function deleteProvider(id: string) {
+    apply(await api.deleteProvider(id));
+  }
+
+  async function reorderProvider(from: number, to: number) {
+    try {
+      apply(await api.reorderProvider(from, to));
+    } catch (cause) {
+      const message = messageOf(cause);
+      await load();
+      if (view) {
+        view = { ...view, notice: message };
+      } else {
+        error = message;
+      }
+    }
+  }
+
   async function start() {
     if (unlisteners.length > 0) {
       return;
@@ -71,7 +92,18 @@ export function createViewState() {
         }
       }),
     ]);
-    await load();
+    try {
+      const [next, loadedTemplates] = await Promise.all([
+        api.getAppView(),
+        api.getProviderTemplates(),
+      ]);
+      view = next;
+      templates = loadedTemplates;
+    } catch (cause) {
+      error = messageOf(cause);
+    } finally {
+      loading = false;
+    }
     void refresh();
   }
 
@@ -85,6 +117,9 @@ export function createViewState() {
     get view() {
       return view;
     },
+    get templates() {
+      return templates;
+    },
     get loading() {
       return loading;
     },
@@ -95,6 +130,10 @@ export function createViewState() {
     apply,
     refresh,
     openConfigFolder,
+    addProvider,
+    updateProvider,
+    deleteProvider,
+    reorderProvider,
     start,
     dispose,
   };
