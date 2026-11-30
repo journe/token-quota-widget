@@ -64,6 +64,46 @@
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": []
+    },
+    {
+      "label": "Tauri: 开发",
+      "type": "shell",
+      "command": "npm",
+      "args": [
+        "run",
+        "tauri",
+        "dev"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}\\tauri"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Tauri: Windows 安装包",
+      "type": "shell",
+      "command": "npm",
+      "args": [
+        "run",
+        "build:windows"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}\\tauri"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Tauri: 前端检查",
+      "type": "shell",
+      "command": "npm",
+      "args": [
+        "run",
+        "check"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}\\tauri"
+      },
+      "problemMatcher": []
     }
   ]
 }

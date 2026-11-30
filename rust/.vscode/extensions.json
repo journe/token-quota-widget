@@ -3,6 +3,8 @@
     "rust-lang.rust-analyzer",
     "vadimcn.vscode-lldb",
     "tamasfe.even-better-toml",
-    "ms-vscode.powershell"
+    "ms-vscode.powershell",
+    "svelte.svelte-vscode",
+    "tauri-apps.tauri-vscode"
   ]
 }

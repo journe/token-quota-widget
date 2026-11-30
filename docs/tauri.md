@@ -98,6 +98,37 @@ Start-Process -FilePath "$target\uninstall.exe" -ArgumentList "/S" -WindowStyle 
 - 启动后进程常驻，窗口标题为“Token 额度面板”。
 - 卸载器退出码 `0`，安装目录、开始菜单快捷方式、桌面快捷方式和卸载注册表项均已清理。
 
+## macOS 打包（需 Mac 构建机）
+
+平台专用配置 `tauri.macos.conf.json` 会把 bundle target 覆盖为 `app` 与 `dmg`，最低系统版本为 11.0。Windows 上只能完成配置准备，最终产物必须在 macOS 构建机生成。
+
+```bash
+cd rust/tauri
+npm ci
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+npm run build:macos
+```
+
+预期产物：
+
+- `rust/target/universal-apple-darwin/release/bundle/macos/TokenQuotaWidget.app`
+- `rust/target/universal-apple-darwin/release/bundle/dmg/TokenQuotaWidget_0.5.0_universal.dmg`
+
+当前未做代码签名和公证。首次打开未签名应用时，可右键选择“打开”，或执行：
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/TokenQuotaWidget.app"
+```
+
+macOS 真机需要重点验收：
+
+- Dock 中不显示图标，菜单栏图标在深浅模式下可见。
+- 关闭窗口后进程常驻，菜单可恢复窗口。
+- 单实例第二次启动会聚焦现有窗口。
+- 编辑配置写入 `~/Library/Application Support/TokenQuotaWidget/config.json`。
+
+以上 macOS 项目尚未在当前 Windows 环境执行，需在 Mac 构建机补做并记录 `.app`、`.dmg` 体积。
+
 ## 实测体积
 
 构建日期：2026-11-30 21:31:11（Asia/Shanghai）

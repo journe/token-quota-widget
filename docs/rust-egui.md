@@ -171,23 +171,32 @@ cargo build --release
 
 ```text
 rust/
-├── assets/          应用图标（ICO 与窗口 PNG）
-├── build.rs         Windows 图标与版本资源
-├── installer/       Inno Setup 脚本与中文语言文件
-├── tools/           图标生成脚本
-├── src/
-│   ├── app.rs       窗口生命周期与 eframe 入口
-│   ├── app/         配置动作、刷新调度、打开目录
-│   ├── config.rs    配置解析、归一化与校验
-│   ├── main.rs      窗口入口
-│   ├── model.rs     UI 卡片展示模型
-│   ├── ui.rs        egui 主界面与拖拽排序
-│   ├── ui/          卡片、编辑/删除窗口、主题
-│   ├── editor/      供应商草稿、模板、配置写入与排序
-│   ├── domain/      领域模型与展示文本
-│   └── provider/    HTTP 客户端、供应商适配器与仓库
-├── package.ps1      构建、便携 ZIP 与安装包
-└── installer.ps1    Inno Setup 编译入口
+├── Cargo.toml            workspace 与 release profile
+├── crates/
+│   ├── core/             无 UI 依赖的业务核心（crate: token-quota-core）
+│   │   ├── src/
+│   │   │   ├── config.rs     配置解析、归一化与路径
+│   │   │   ├── domain/       展示文本与领域模型
+│   │   │   ├── editor/       草稿、模板、配置写入与排序
+│   │   │   ├── model.rs      UI 卡片展示模型
+│   │   │   └── provider/     HTTP 客户端、供应商适配器与仓库
+│   │   └── tests/            真实 HTTP 集成测试
+│   └── egui-app/         egui 壳（bin: token-quota-rust）
+│       ├── build.rs          Windows 图标与版本资源
+│       └── src/
+│           ├── main.rs       窗口入口
+│           ├── app.rs        窗口生命周期与 eframe 入口
+│           ├── app/          配置动作、刷新调度、打开目录
+│           ├── ui.rs         egui 主界面与拖拽排序
+│           └── ui/           卡片、编辑/删除窗口、主题
+├── tauri/                Tauri 2 + Svelte 5 壳
+│   ├── src/              前端组件、状态与样式
+│   └── src-tauri/        commands、托盘、窗口与平台配置
+├── assets/               应用图标（ICO 与窗口 PNG）
+├── installer/            Inno Setup 脚本与中文语言文件
+├── tools/                图标生成脚本
+├── package.ps1           egui 便携 ZIP 与安装包
+└── installer.ps1         Inno Setup 编译入口
 ```
 
 约束：
@@ -196,6 +205,7 @@ rust/
 - 供应商通过 `HttpClient` trait 注入 HTTP 客户端，测试使用 Fake Client。
 - 添加/修改/删除/排序通过 `editor` 模块的纯函数处理，便于单元测试。
 - 错误信息不包含 Authorization、API Key 或响应正文。
+- egui 与 Tauri 共用 `token-quota-core`，后写覆盖先写，不应同时编辑同一份配置。
 
 ## 验证
 

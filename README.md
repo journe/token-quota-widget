@@ -50,7 +50,7 @@ cd rust\tauri
 npm run build:windows
 ```
 
-产物位于 `rust/target/release/`：`token-quota-tauri.exe` 与 `bundle/nsis/TokenQuotaWidget_0.5.0_x64-setup.exe`。当前实测 exe 约 6.29 MiB，NSIS 安装包约 2.30 MiB。详细说明见 `docs/tauri.md`。
+产物位于 `rust/target/release/`：`token-quota-tauri.exe` 与 `bundle/nsis/TokenQuotaWidget_0.5.0_x64-setup.exe`。当前实测 exe 约 6.29 MiB，NSIS 安装包约 2.30 MiB。macOS 打包需在 Mac 构建机执行 `npm run build:macos`，详细说明见 `docs/tauri.md`。
 
 ## 常用命令
 
