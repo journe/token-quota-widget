@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 pub const MIN_REFRESH_MINUTES: i64 = 1;
@@ -200,17 +201,66 @@ pub fn load_config(path: &Path) -> Result<WidgetConfig, ConfigError> {
     parse_config(&text).map_err(ConfigError::ParseFailed)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Platform {
+    Windows,
+    MacOs,
+    Unix,
+}
+
 pub fn default_config_path() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("TOKENQUOTA_CONFIG") {
+    default_config_path_from(current_platform(), |key| std::env::var_os(key))
+}
+
+pub fn default_config_path_from(
+    platform: Platform,
+    env: impl Fn(&str) -> Option<OsString>,
+) -> Option<PathBuf> {
+    if let Some(path) = env("TOKENQUOTA_CONFIG") {
         return Some(PathBuf::from(path));
     }
-    config_root().map(|root| root.join("config.json"))
+    config_root_from(platform, env).map(|root| root.join("config.json"))
 }
 
 pub fn config_root() -> Option<PathBuf> {
-    std::env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .map(|root| root.join("TokenQuotaWidget"))
+    config_root_from(current_platform(), |key| std::env::var_os(key))
+}
+
+pub fn config_root_from(
+    platform: Platform,
+    env: impl Fn(&str) -> Option<OsString>,
+) -> Option<PathBuf> {
+    match platform {
+        Platform::Windows => env("APPDATA")
+            .map(PathBuf::from)
+            .map(|root| root.join("TokenQuotaWidget")),
+        Platform::MacOs => env("HOME")
+            .map(PathBuf::from)
+            .map(|home| home.join("Library/Application Support/TokenQuotaWidget")),
+        Platform::Unix => env("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .map(|root| root.join("token-quota-widget"))
+            .or_else(|| {
+                env("HOME")
+                    .map(PathBuf::from)
+                    .map(|home| home.join(".config/token-quota-widget"))
+            }),
+    }
+}
+
+fn current_platform() -> Platform {
+    #[cfg(target_os = "windows")]
+    {
+        Platform::Windows
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Platform::MacOs
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        Platform::Unix
+    }
 }
 
 #[cfg(test)]
@@ -316,5 +366,65 @@ mod tests {
         )
         .expect("配置应可解析");
         assert!(config.normalized().providers.is_empty());
+    }
+    fn env(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<std::ffi::OsString> {
+        let map = pairs
+            .iter()
+            .map(|(key, value)| (key.to_string(), std::ffi::OsString::from(value)))
+            .collect::<std::collections::HashMap<_, _>>();
+        move |key| map.get(key).cloned()
+    }
+
+    #[test]
+    fn config_root_uses_appdata_on_windows() {
+        let root = config_root_from(
+            Platform::Windows,
+            env(&[("APPDATA", r"C:\Users\me\AppData\Roaming")]),
+        )
+        .expect("应可解析 Windows 配置根目录");
+        assert_eq!(
+            root,
+            PathBuf::from(r"C:\Users\me\AppData\Roaming\TokenQuotaWidget")
+        );
+    }
+
+    #[test]
+    fn config_root_uses_application_support_on_macos() {
+        let root = config_root_from(Platform::MacOs, env(&[("HOME", "/Users/me")]))
+            .expect("应可解析 macOS 配置根目录");
+        assert_eq!(
+            root,
+            PathBuf::from("/Users/me/Library/Application Support/TokenQuotaWidget")
+        );
+    }
+
+    #[test]
+    fn config_root_uses_xdg_on_unix() {
+        let root = config_root_from(
+            Platform::Unix,
+            env(&[("XDG_CONFIG_HOME", "/home/me/.config")]),
+        )
+        .expect("应可解析 XDG 配置根目录");
+        assert_eq!(root, PathBuf::from("/home/me/.config/token-quota-widget"));
+    }
+
+    #[test]
+    fn config_root_falls_back_to_home_config_on_unix() {
+        let root = config_root_from(Platform::Unix, env(&[("HOME", "/home/me")]))
+            .expect("应可回退到 HOME/.config");
+        assert_eq!(root, PathBuf::from("/home/me/.config/token-quota-widget"));
+    }
+
+    #[test]
+    fn config_path_env_override_wins() {
+        let path = default_config_path_from(
+            Platform::Windows,
+            env(&[
+                ("TOKENQUOTA_CONFIG", r"C:\temp\c.json"),
+                ("APPDATA", r"C:\Users\me\AppData\Roaming"),
+            ]),
+        )
+        .expect("应使用环境变量覆盖路径");
+        assert_eq!(path, PathBuf::from(r"C:\temp\c.json"));
     }
 }
