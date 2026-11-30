@@ -33,8 +33,27 @@ export function createViewState() {
     error = null;
   }
 
+  async function refresh() {
+    try {
+      await api.refreshNow();
+    } catch (cause) {
+      if (view) {
+        view = { ...view, notice: messageOf(cause) };
+      }
+    }
+  }
+
+  async function openConfigFolder() {
+    try {
+      await api.openConfigFolder();
+    } catch (cause) {
+      if (view) {
+        view = { ...view, notice: messageOf(cause) };
+      }
+    }
+  }
+
   async function start() {
-    await load();
     if (unlisteners.length > 0) {
       return;
     }
@@ -52,6 +71,8 @@ export function createViewState() {
         }
       }),
     ]);
+    await load();
+    void refresh();
   }
 
   async function dispose() {
@@ -72,6 +93,8 @@ export function createViewState() {
     },
     load,
     apply,
+    refresh,
+    openConfigFolder,
     start,
     dispose,
   };
