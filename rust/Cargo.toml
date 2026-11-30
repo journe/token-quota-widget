@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/core", "crates/egui-app"]
+members = ["crates/core", "crates/egui-app", "tauri/src-tauri"]
 default-members = ["crates/core", "crates/egui-app"]
 resolver = "2"
 
