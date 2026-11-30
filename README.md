@@ -1,6 +1,6 @@
 # Token 额度面板
 
-一个 Windows Compose Desktop 小组件，用于集中查看多个 token 供应商与中转站的剩余额度、已用额度、费用和接口错误状态。
+一个跨平台桌面小组件，用于集中查看多个 token 供应商与中转站的剩余额度、已用额度、费用和接口错误状态。
 
 ## 当前状态
 
@@ -16,7 +16,7 @@
 - 供应商 `id` 会根据 Base URL 域名和 API Key 后 4 位自动生成，重复时追加序号。
 - 真实 API Key 只保存在本机配置文件中。
 
-尚未实现托盘、无边框窗口和更多内置供应商类型。
+Compose Desktop 版尚未实现托盘、无边框窗口和更多内置供应商类型；Tauri 版已提供托盘、关闭隐藏和 macOS 适配基础。
 
 ## Rust / egui Windows 版
 
@@ -30,6 +30,27 @@ cd rust
 产物位于 `rust/target/release/`：`token-quota-rust-0.4.0-windows-x64.zip` 和 `token-quota-rust-0.4.0-setup.exe`。详细说明见 `docs/rust-egui.md`。
 
 VS Code 开发配置位于 `rust/.vscode/`，用 VS Code 打开 `rust/` 目录即可使用调试、测试、Clippy 和打包任务。
+
+## Tauri 双平台版
+
+仓库内的 `rust/tauri` 是 Tauri 2 + Svelte 5 实现，当前版本 `0.5.0`，复用 `rust/crates/core` 与 egui 版共享配置和业务逻辑，面向 Windows 与 macOS 双平台。Windows 已提供 NSIS 安装包，macOS 打包仍需 Mac 构建机完成最终验收。
+
+开发：
+
+```powershell
+cd rust\tauri
+npm install
+npm run tauri dev
+```
+
+Windows 打包：
+
+```powershell
+cd rust\tauri
+npm run build:windows
+```
+
+产物位于 `rust/target/release/`：`token-quota-tauri.exe` 与 `bundle/nsis/TokenQuotaWidget_0.5.0_x64-setup.exe`。当前实测 exe 约 6.29 MiB，NSIS 安装包约 2.30 MiB。详细说明见 `docs/tauri.md`。
 
 ## 常用命令
 
@@ -47,6 +68,7 @@ VS Code 开发配置位于 `rust/.vscode/`，用 VS Code 打开 `rust/` 目录�
 - z.ai Coding Plan 接口文档：`docs/providers/zai-coding-plan.md`
 - CPA Token Usage 接口文档：`docs/providers/cpa-token-usage.md`
 - Rust / egui Windows 版：`docs/rust-egui.md`
+- Tauri 双平台版：`docs/tauri.md`
 
 新对话可直接从实施计划 Task 1 开始开发。开始前建议先执行 `.\gradlew.bat build` 确认依赖可用。
 
