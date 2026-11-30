@@ -52,7 +52,8 @@ fn existing_provider() -> ProviderConfig {
 
 #[test]
 fn empty_key_keeps_existing_secret() {
-    let provider = resolve_draft(&draft(Some("")), Some(&existing_provider())).expect("应可保留旧密钥");
+    let provider =
+        resolve_draft(&draft(Some("")), Some(&existing_provider())).expect("应可保留旧密钥");
     assert_eq!(provider.api_key, "old-secret");
 }
 

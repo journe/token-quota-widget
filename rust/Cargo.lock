@@ -4466,6 +4466,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "token-quota-core",
+ "tokio",
 ]
 
 [[package]]

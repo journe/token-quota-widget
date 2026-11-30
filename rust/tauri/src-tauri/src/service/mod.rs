@@ -12,8 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
 use token_quota_core::config::{
-    load_config, ConfigError, WidgetConfig, MAX_REFRESH_MINUTES,
-    MIN_REFRESH_MINUTES,
+    load_config, ConfigError, WidgetConfig, MAX_REFRESH_MINUTES, MIN_REFRESH_MINUTES,
 };
 use token_quota_core::editor::{
     move_provider, remove_provider, save_config, upsert_config, ProviderTemplate,
@@ -78,9 +77,13 @@ impl QuotaService {
     }
 
     pub fn load(&self) -> AppViewDto {
+        let refresh_interval = self
+            .config
+            .read()
+            .expect("配置锁未被污染")
+            .refresh_interval_minutes;
         let state = self.state.read().expect("状态锁未被污染");
-        let config = self.config.read().expect("配置锁未被污染");
-        AppViewDto::from_state(&state, config.refresh_interval_minutes)
+        AppViewDto::from_state(&state, refresh_interval)
     }
 
     pub fn refresh(&self, sink: Arc<dyn EventSink>) -> bool {
@@ -113,9 +116,12 @@ impl QuotaService {
             *last_refresh.lock().expect("刷新时间锁未被污染") = Instant::now();
             refreshing.store(false, Ordering::SeqCst);
             let view = {
+                let refresh_interval = config_store
+                    .read()
+                    .expect("配置锁未被污染")
+                    .refresh_interval_minutes;
                 let state = state.read().expect("状态锁未被污染");
-                let config = config_store.read().expect("配置锁未被污染");
-                AppViewDto::from_state(&state, config.refresh_interval_minutes)
+                AppViewDto::from_state(&state, refresh_interval)
             };
             sink.emit(ServiceEvent::Refreshed(view));
         });

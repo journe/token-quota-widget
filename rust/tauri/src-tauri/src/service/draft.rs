@@ -19,7 +19,9 @@ pub fn resolve_draft(
         .ok_or_else(|| "请填写 API Key".to_string())?;
 
     let provider = ProviderConfig {
-        id: existing.map(|provider| provider.id.clone()).unwrap_or_default(),
+        id: existing
+            .map(|provider| provider.id.clone())
+            .unwrap_or_default(),
         name: draft.name.trim().to_string(),
         provider_type: draft.provider_type.trim().to_string(),
         base_url: draft.base_url.trim().to_string(),
