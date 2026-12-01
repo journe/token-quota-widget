@@ -1,15 +1,8 @@
-.gradle/
-build/
-local.properties
 .idea/
 .vscode/
 !rust/.vscode/
 !rust/.vscode/**
 *.iml
-.kotlin/
 .DS_Store
 Thumbs.db
 rust/target/
-rust/tauri/node_modules/
-rust/tauri/dist/
-rust/tauri/src-tauri/target/

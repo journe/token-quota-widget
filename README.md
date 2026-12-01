@@ -1,59 +1,67 @@
-# Token 额度面板
+# Token 额度面板（egui 版）
 
-一个 Windows Compose Desktop 小组件，用于集中查看多个 token 供应商与中转站的剩余额度、已用额度、费用和接口错误状态。
+一个面向 Windows 的 Rust + egui 桌面小组件，用于集中查看多个 token 供应商与中转站的剩余额度、已用额度、费用和接口错误状态。
 
-## 当前状态
+## 当前能力
 
-当前已实现：
+- 读取 `%APPDATA%\TokenQuotaWidget\config.json`，配置不存在时可直接从界面创建。
+- 支持 `onetoken`、`zai-coding-plan`、`cpa-token-usage`、`custom-json` 四类供应商。
+- 展示余额、套餐窗口、今日/累计 Token 用量、重置时间与错误状态。
+- 后台线程并发查询所有供应商，单个失败不影响其他卡片。
+- 支持手动刷新和 1–60 分钟自动刷新。
+- 支持添加、修改、删除供应商与卡片拖拽排序。
+- `--demo` 使用内置演示数据，不发起网络请求。
+- API Key 只保存在本机配置文件中，不进入仓库、日志和测试输出。
 
-- Compose Desktop 主窗口与额度列表。
-- `custom-json` 供应商配置读取、保存与自动刷新。
-- `onetoken` 供应商查询适配、配置模板与用量接口文档。
-- `zai-coding-plan` 供应商额度、套餐查询与配置模板。
-- `cpa-token-usage` 本机 CPA 全部 Token 用量查询适配与配置模板。
-- 在界面中添加供应商配置，保存到 `%APPDATA%\TokenQuotaWidget\config.json` 并立即加载。
-- 顶部“目录”按钮可直接打开配置文件所在文件夹。
-- 供应商 `id` 会根据 Base URL 域名和 API Key 后 4 位自动生成，重复时追加序号。
-- 真实 API Key 只保存在本机配置文件中。
-
-尚未实现托盘、无边框窗口和更多内置供应商类型。
-
-## Rust / egui Windows 版
-
-仓库内的 `rust/` 是低体积 Windows 实现，当前版本 `0.4.0`，提供便携 ZIP 与中文安装包。构建需要 Rust 与 Inno Setup 6：
+## 构建与运行
 
 ```powershell
 cd rust
+cargo run --release -p token-quota-egui
+cargo run --release -p token-quota-egui -- --demo
+cargo build --release -p token-quota-egui
 .\package.ps1
 ```
 
-产物位于 `rust/target/release/`：`token-quota-rust-0.4.0-windows-x64.zip` 和 `token-quota-rust-0.4.0-setup.exe`。详细说明见 `docs/rust-egui.md`。
+`package.ps1` 需要 Inno Setup 6，产物位于 `rust/target/release/`：`token-quota-rust-0.4.0-windows-x64.zip` 和 `token-quota-rust-0.4.0-setup.exe`。
 
-VS Code 开发配置位于 `rust/.vscode/`，用 VS Code 打开 `rust/` 目录即可使用调试、测试、Clippy 和打包任务。
-
-## 常用命令
+## 测试与检查
 
 ```powershell
-.\gradlew.bat run
-.\gradlew.bat test
-.\gradlew.bat build
+cd rust
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all --check
+```
+
+## 目录结构
+
+```text
+rust/
+├── crates/core/      公共领域模型、配置、供应商与编辑逻辑
+├── crates/egui-app/  egui 界面与 Windows 应用壳
+├── assets/           图标资源
+├── installer/        Inno Setup 脚本
+└── tools/            图标生成工具
+```
+
+`rust/crates/core` 是不依赖任何 UI 的公共层；egui 界面只负责展示和交互，不直接处理网络请求、文件读写或 JSON 解析。
+
+## 配置
+
+默认路径为 `%APPDATA%\TokenQuotaWidget\config.json`。调试时可用环境变量覆盖：
+
+```powershell
+$env:TOKENQUOTA_CONFIG = "C:\temp\tqw\config.json"
 ```
 
 ## 文档
 
-- 设计文档：`docs/superpowers/specs/2026-11-15-token-quota-widget-design.md`
-- 实施计划：`docs/superpowers/plans/2026-11-15-token-quota-widget.md`
+- egui 版说明：`docs/rust-egui.md`
 - onetoken 接口文档：`docs/providers/onetoken.md`
 - z.ai Coding Plan 接口文档：`docs/providers/zai-coding-plan.md`
 - CPA Token Usage 接口文档：`docs/providers/cpa-token-usage.md`
-- Rust / egui Windows 版：`docs/rust-egui.md`
-
-新对话可直接从实施计划 Task 1 开始开发。开始前建议先执行 `.\gradlew.bat build` 确认依赖可用。
 
 ## 安全提醒
 
-API Key 不允许写入仓库、文档或测试代码。真实配置文件应放在：
-
-```text
-%APPDATA%\TokenQuotaWidget\config.json
-```
+API Key 只允许保存在本机配置文件中，不允许写入仓库、文档、日志或测试输出。Windows 安装包未做代码签名，首次运行可能出现 SmartScreen 提示。

@@ -1,6 +1,6 @@
 # Rust / egui Windows 版
 
-本目录记录 Token 额度面板的 Rust + egui 迁移实现。当前版本为 `0.4.0`，仅面向 Windows，目标是保留原 Compose Desktop 版的核心额度查询与配置编辑能力，同时显著降低安装体积。
+本目录记录 Token 额度面板的 Rust + egui 迁移实现。当前版本为 `0.4.0`，仅面向 Windows，目标是提供轻量的 Windows 额度查询与配置编辑实现，同时显著降低安装体积。
 
 ## 当前能力
 
