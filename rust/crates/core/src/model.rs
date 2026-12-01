@@ -1,6 +1,8 @@
 use crate::config::ProviderConfig;
 use crate::domain::display;
-use crate::domain::model::{QuotaLoadState, QuotaSnapshot, QuotaWindow, UsageStatistics};
+use crate::domain::model::{
+    CardVariant, QuotaLoadState, QuotaSnapshot, QuotaWindow, UsageStatistics,
+};
 use chrono::{DateTime, Duration, Utc};
 use std::collections::HashMap;
 
@@ -34,7 +36,10 @@ pub struct ProviderCard {
     pub updated: String,
     pub status: CardStatus,
     pub badge: String,
+    pub warning: Option<String>,
     pub remaining_percent: Option<f32>,
+    pub variant: CardVariant,
+    pub usage_total_label: String,
     pub quota_window_rows: Vec<QuotaWindowRow>,
     pub usage_rows: Vec<UsageRow>,
 }
@@ -57,13 +62,25 @@ impl ProviderCard {
             amount: display::amount(snapshot),
             updated: format!("更新 {}", display::updated_at(snapshot)),
             status,
-            badge: match status {
-                CardStatus::Success => "正常",
-                CardStatus::Loading => "加载中",
-                CardStatus::Error => "异常",
+            warning: snapshot.warning.clone(),
+            badge: if snapshot.warning.is_some() {
+                "已回退".to_string()
+            } else {
+                match status {
+                    CardStatus::Success => "正常",
+                    CardStatus::Loading => "加载中",
+                    CardStatus::Error => "异常",
+                }
+                .to_string()
+            },
+            remaining_percent: remaining_percent(snapshot),
+            variant: snapshot.card_variant,
+            usage_total_label: if snapshot.card_variant == CardVariant::DeepSeekPlatform {
+                "近 30 天"
+            } else {
+                "累计"
             }
             .to_string(),
-            remaining_percent: remaining_percent(snapshot),
             quota_window_rows: display::quota_window_rows(snapshot)
                 .into_iter()
                 .map(|row| QuotaWindowRow {

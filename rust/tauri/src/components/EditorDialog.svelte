@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import { Button, Chip, Dialog, TextField } from "m3-svelte";
+  import DeepSeekTokenField from "./DeepSeekTokenField.svelte";
   import { messageOf } from "../lib/errors";
   import { blankMapping, detectTemplate } from "../lib/templates";
   import type {
@@ -31,6 +32,7 @@
   let selectedKey = $state(initial.template?.key ?? "");
   let name = $state(initial.provider?.name ?? "");
   let apiKey = $state("");
+  let userToken = $state("");
   let baseUrl = $state(initial.provider?.baseUrl ?? "");
   let endpoint = $state(initial.provider?.endpoint ?? "");
   let remainingPath = $state(initial.provider?.mapping.remainingPath ?? "");
@@ -46,14 +48,23 @@
     templates.find((template) => template.key === selectedKey) ?? null,
   );
   const isCustom = $derived(selected?.key === "Custom");
+  const isDeepSeek = $derived(selected?.key === "DeepSeek");
+  const hasCredential = $derived(
+    apiKey.trim() !== "" || (isDeepSeek && userToken.trim() !== ""),
+  );
   const canSave = $derived(
     selected !== null &&
       name.trim() !== "" &&
-      (editing || apiKey.trim() !== "") &&
+      (editing || hasCredential) &&
       (!isCustom ||
         (baseUrl.trim() !== "" &&
           endpoint.trim() !== "" &&
           remainingPath.trim() !== "")),
+  );
+  const formWarning = $derived(
+    isDeepSeek && name.trim() !== "" && !hasCredential
+      ? "请填写 API Key 或平台 User Token"
+      : "请填写全部必填字段",
   );
 
   onMount(() => {
@@ -107,6 +118,7 @@
       baseUrl: isCustom ? baseUrl.trim() : selected.baseUrl,
       endpoint: isCustom ? endpoint.trim() : selected.endpoint,
       apiKey: apiKey.trim() === "" ? null : apiKey.trim(),
+      userToken: userToken.trim() === "" ? null : userToken.trim(),
       enabled: provider?.enabled ?? true,
       mapping: isCustom
         ? { ...mapping, remainingPath: remainingPath.trim() || null }
@@ -178,6 +190,16 @@
       {/if}
     </div>
 
+    {#if isDeepSeek}
+      <DeepSeekTokenField
+        bind:value={userToken}
+        disabled={busy}
+        hasSavedToken={editing && (provider?.hasUserToken ?? false)}
+        onEnter={submit}
+        onError={(message) => (error = message)}
+      />
+    {/if}
+
     {#if isCustom}
       <div class="field">
         <TextField label="Base URL" bind:value={baseUrl} disabled={busy} enter={submit} />
@@ -197,7 +219,7 @@
     {/if}
 
     {#if !canSave && templates.length > 0}
-      <p class="form-warning">请填写全部必填字段</p>
+      <p class="form-warning">{formWarning}</p>
     {/if}
     {#if error}
       <p class="form-error" role="alert">{error}</p>

@@ -1,7 +1,6 @@
-use crate::config::{CustomJsonMapping, ProviderConfig};
+use crate::config::{CustomJsonMapping, ProviderConfig, DEEP_SEEK_BASE_URL};
 use std::collections::HashSet;
 
-const DEEP_SEEK_BASE_URL: &str = "https://api.deepseek.com";
 const DEEP_SEEK_ENDPOINT: &str = "/user/balance";
 const DEEP_SEEK_REMAINING_PATH: &str = "balance_infos.0.total_balance";
 const DEEP_SEEK_CURRENCY_PATH: &str = "balance_infos.0.currency";
@@ -121,6 +120,7 @@ pub struct ProviderDraft {
     pub base_url: String,
     pub endpoint: String,
     pub api_key: String,
+    pub user_token: String,
     pub remaining_path: String,
     mapping: CustomJsonMapping,
 }
@@ -134,6 +134,7 @@ impl Default for ProviderDraft {
             base_url: String::new(),
             endpoint: String::new(),
             api_key: String::new(),
+            user_token: String::new(),
             remaining_path: String::new(),
             mapping: CustomJsonMapping::default(),
         }
@@ -149,6 +150,7 @@ impl ProviderDraft {
             base_url: provider.base_url.clone(),
             endpoint: provider.endpoint.clone(),
             api_key: provider.api_key.clone(),
+            user_token: provider.user_token.clone(),
             remaining_path: provider.mapping.remaining_path.clone().unwrap_or_default(),
             mapping: provider.mapping.clone(),
         }
@@ -167,6 +169,8 @@ impl ProviderDraft {
     }
 
     pub fn is_complete(&self) -> bool {
+        let has_credential = !self.api_key.trim().is_empty()
+            || (self.template == ProviderTemplate::DeepSeek && !self.user_token.trim().is_empty());
         if self.template == ProviderTemplate::Custom {
             !self.name.trim().is_empty()
                 && !self.base_url.trim().is_empty()
@@ -174,7 +178,7 @@ impl ProviderDraft {
                 && !self.api_key.trim().is_empty()
                 && !self.remaining_path.trim().is_empty()
         } else {
-            !self.name.trim().is_empty() && !self.api_key.trim().is_empty()
+            !self.name.trim().is_empty() && has_credential
         }
     }
 
@@ -205,6 +209,7 @@ impl ProviderDraft {
             base_url,
             endpoint,
             api_key: self.api_key.trim().to_string(),
+            user_token: self.user_token.trim().to_string(),
             enabled: true,
             mapping,
         }

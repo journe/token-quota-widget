@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 pub const MIN_REFRESH_MINUTES: i64 = 1;
 pub const MAX_REFRESH_MINUTES: i64 = 60;
+pub const DEEP_SEEK_BASE_URL: &str = "https://api.deepseek.com";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]
@@ -32,6 +33,7 @@ pub struct ProviderConfig {
     pub base_url: String,
     pub endpoint: String,
     pub api_key: String,
+    pub user_token: String,
     pub enabled: bool,
     pub mapping: CustomJsonMapping,
 }
@@ -45,6 +47,7 @@ impl Default for ProviderConfig {
             base_url: String::new(),
             endpoint: String::new(),
             api_key: String::new(),
+            user_token: String::new(),
             enabled: true,
             mapping: CustomJsonMapping::default(),
         }
@@ -68,19 +71,37 @@ impl ProviderConfig {
             && !self.provider_type.trim().is_empty()
     }
 
+    pub fn is_deepseek(&self) -> bool {
+        self.provider_type == "custom-json"
+            && self
+                .base_url
+                .trim()
+                .trim_end_matches('/')
+                .eq_ignore_ascii_case(DEEP_SEEK_BASE_URL)
+    }
+
     pub fn is_complete_for_type(&self) -> bool {
-        if self.name.trim().is_empty() || self.api_key.trim().is_empty() {
+        if self.name.trim().is_empty() {
+            return false;
+        }
+        let has_api_key = !self.api_key.trim().is_empty();
+        let has_user_token = self.is_deepseek() && !self.user_token.trim().is_empty();
+        if !has_api_key && !has_user_token {
             return false;
         }
         match self.provider_type.as_str() {
             "custom-json" => {
-                !self.base_url.trim().is_empty()
-                    && !self.endpoint.trim().is_empty()
-                    && self
-                        .mapping
-                        .remaining_path
-                        .as_deref()
-                        .is_some_and(|path| !path.trim().is_empty())
+                if self.is_deepseek() && !has_api_key && has_user_token {
+                    true
+                } else {
+                    !self.base_url.trim().is_empty()
+                        && !self.endpoint.trim().is_empty()
+                        && self
+                            .mapping
+                            .remaining_path
+                            .as_deref()
+                            .is_some_and(|path| !path.trim().is_empty())
+                }
             }
             "zai-coding-plan" | "onetoken" | "cpa-token-usage" => {
                 !self.base_url.trim().is_empty() && !self.endpoint.trim().is_empty()
@@ -298,6 +319,36 @@ mod tests {
         let provider = ProviderConfig::default();
         assert!(provider.enabled);
         assert_eq!(provider.mapping.remaining_path, None);
+    }
+
+    #[test]
+    fn parses_optional_deepseek_user_token() {
+        let config = parse_config(
+            r#"{"providers":[{"id":"ds","name":"DeepSeek","type":"custom-json","baseUrl":"https://api.deepseek.com","endpoint":"/user/balance","apiKey":"k","userToken":"platform-secret"}]}"#,
+        )
+        .expect("配置应可解析");
+        assert_eq!(config.providers[0].user_token, "platform-secret");
+
+        let legacy = parse_config(
+            r#"{"providers":[{"id":"ds","name":"DeepSeek","type":"custom-json","apiKey":"k"}]}"#,
+        )
+        .expect("旧配置应兼容");
+        assert!(legacy.providers[0].user_token.is_empty());
+    }
+
+    #[test]
+    fn deepseek_accepts_api_key_or_user_token() {
+        let config = parse_config(
+            r#"{"providers":[
+                {"id":"key","name":"Key","type":"custom-json","baseUrl":"https://api.deepseek.com","endpoint":"/user/balance","apiKey":"k","mapping":{"remainingPath":"balance_infos.0.total_balance"}},
+                {"id":"token","name":"Token","type":"custom-json","baseUrl":"https://api.deepseek.com","userToken":"platform-secret"},
+                {"id":"none","name":"None","type":"custom-json","baseUrl":"https://api.deepseek.com","endpoint":"/user/balance","mapping":{"remainingPath":"balance_infos.0.total_balance"}}
+            ]}"#,
+        )
+        .expect("配置应可解析");
+        assert!(config.providers[0].is_complete_for_type());
+        assert!(config.providers[1].is_complete_for_type());
+        assert!(!config.providers[2].is_complete_for_type());
     }
 
     #[test]

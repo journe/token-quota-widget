@@ -10,10 +10,12 @@
 - 单实例：重复启动时恢复并聚焦现有窗口。
 - 启动后自动刷新，支持手动刷新与托盘“设置”中的 1–60 分钟自动刷新间隔。
 - 编辑、删除供应商；编辑已有供应商时 API Key 留空会保留旧密钥。
-- DeepSeek、onetoken、z.ai Coding Plan、CPA 本地用量、自定义五类模板。
+- DeepSeek（可选平台 User Token 用量）、onetoken、z.ai Coding Plan、CPA 本地用量、自定义五类模板。
+- DeepSeek 填写平台 User Token 后展示今日与近 30 天 Token、消费金额；API Key 与令牌至少填写一项，同时填写 API Key 时私有接口失败会回退并显示原因，仅填写令牌失败时显示明确错误。
+- DeepSeek 配置支持内置登录窗口自动读取平台 User Token；登录窗口为独立远程 WebView，不授予 Tauri IPC 权限。
 - 拖拽排序，以及菜单中的“上移”“下移”；排序失败会重新加载回滚。
 - 编辑器使用原生模态 Dialog，支持 Esc 关闭、打开时聚焦名称、焦点限制在弹窗内和行内错误提示。
-- API Key 不进入前端视图、日志或测试输出，只保存在本机配置文件。
+- API Key 与平台 User Token 不进入前端视图、日志或测试输出，只保存在本机配置文件。
 - macOS 使用菜单栏模式并隐藏 Dock 图标；当前配置已完成，真机验收待补做。
 
 ## 目录结构
@@ -85,6 +87,7 @@ npm run tauri dev
   ```
 - `src/styles/theme.css` 定义深色 M3 颜色角色、字体与 `--m3-density()`。应用壳层、按钮和卡片可使用紧凑密度（`size - 0.5rem`，约 `-2`）适配 420×760 挂件；但表单输入框等 M3 标准控件不得随壳层一起压缩，必须保持 Material 3 规范尺寸。
 - `src/styles/app.css` 只保留应用壳层布局、滚动条、提示、跨组件动效和必要的 m3-svelte 规范覆盖；组件内部样式写在各自 Svelte 文件中。覆盖 m3-svelte 内部节点时必须限定到具体组件结构，并写明对应的 Material 3 规范依据。
+- 内容区滚轮使用 `src/lib/smooth-wheel.ts` 做逐帧平滑滚动。产品明确要求丝滑滚动，因此该动作不跟随 `prefers-reduced-motion`；影响范围仅限主内容区，验收方式为实际滚轮滚动连续、无段落式跳变。
 - m3-svelte 组件根节点不接受自定义 `class`。需要布局时加 wrapper；确需覆盖内部节点时使用 `:global(.m3-container)`，不要用全局标签选择器大面积覆盖。
 - `npm run check` 可能对 `@apply` 报 `Unknown at rule @apply` 静态告警，这是 svelte-check 不认识函数式 CSS 的限制。以 `npm run build` 成功、且产物中不残留 `@apply` 或 `--m3-density` 为准。
 
@@ -248,7 +251,8 @@ NSIS 安装包 SHA256：
 
 - `tauri.conf.json` 已关闭 `withGlobalTauri`。
 - CSP 为 `default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'`。
-- 前端只接收 `hasApiKey`，不接收真实 API Key。
+- 前端只接收 `hasApiKey` 与 `hasUserToken`，不接收真实 API Key 或平台 User Token。
+- DeepSeek 内置登录窗口只加载平台用量页，capability 仍仅绑定 `main` 窗口；远程页面无法调用 Tauri 命令。
 - 安装包未做代码签名，Windows 首次运行可能出现 SmartScreen 提示，macOS 可能被 Gatekeeper 拦截。
 
 ## 已知限制
@@ -257,3 +261,4 @@ NSIS 安装包 SHA256：
 - 未配置自动更新与代码签名。
 - 自动刷新在程序运行期间生效，系统休眠恢复后的补偿刷新尚未单独处理。
 - 多实例同时编辑配置时，后写入者会覆盖先写入者；暂不提供跨进程配置锁。
+- DeepSeek 内置登录窗口依赖平台页面的 `localStorage.userToken`；平台限制嵌入式登录或调整存储结构时，需改用外部浏览器手动粘贴。

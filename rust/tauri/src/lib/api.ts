@@ -20,6 +20,8 @@ export const api = {
   setRefreshInterval: (minutes: number) =>
     invoke<AppView>("set_refresh_interval", { minutes }),
   openConfigFolder: () => invoke<void>("open_config_folder"),
+  openDeepSeekLogin: () => invoke<void>("open_deepseek_login"),
+  closeDeepSeekLogin: () => invoke<void>("close_deepseek_login"),
   getProviderTemplates: () => invoke<Template[]>("get_provider_templates"),
   getAppInfo: () => invoke<AppInfo>("get_app_info"),
 };

@@ -10,6 +10,7 @@
   import SettingsDialog from "./components/SettingsDialog.svelte";
   import { createCardDrag, DRAG_FLIP_MS } from "./lib/card-drag.svelte";
   import { events } from "./lib/events";
+  import { smoothWheel } from "./lib/smooth-wheel";
   import { createViewState } from "./lib/view.svelte";
   import type { ProviderDraft, ProviderView } from "./lib/types";
 
@@ -120,7 +121,7 @@
     onAdd={openAdd}
   />
 
-  <main class="content">
+  <main class="content" use:smoothWheel>
     {#if app.loading}
       <p class="loading">正在读取配置…</p>
     {:else if app.error}

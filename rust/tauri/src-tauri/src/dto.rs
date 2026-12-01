@@ -26,8 +26,11 @@ pub struct CardDto {
     pub amount: String,
     pub updated: String,
     pub status: String,
+    pub warning: Option<String>,
     pub badge: String,
     pub remaining_percent: Option<f64>,
+    pub variant: String,
+    pub usage_total_label: String,
     pub quota_window_rows: Vec<QuotaWindowRowDto>,
     pub usage_rows: Vec<UsageRowDto>,
 }
@@ -59,6 +62,7 @@ pub struct ProviderViewDto {
     pub endpoint: String,
     pub enabled: bool,
     pub has_api_key: bool,
+    pub has_user_token: bool,
     pub mapping: CustomJsonMapping,
 }
 
@@ -72,6 +76,7 @@ pub struct ProviderDraftDto {
     pub base_url: String,
     pub endpoint: String,
     pub api_key: Option<String>,
+    pub user_token: Option<String>,
     pub enabled: Option<bool>,
     pub mapping: CustomJsonMapping,
 }
@@ -122,8 +127,16 @@ impl CardDto {
                 CardStatus::Error => "error",
             }
             .to_string(),
+            warning: card.warning.clone(),
             badge: card.badge.clone(),
             remaining_percent: card.remaining_percent.map(f64::from),
+            variant: match card.variant {
+                token_quota_core::domain::model::CardVariant::DeepSeekPlatform => {
+                    "deepseek-platform".to_string()
+                }
+                token_quota_core::domain::model::CardVariant::Default => "default".to_string(),
+            },
+            usage_total_label: card.usage_total_label.clone(),
             quota_window_rows: card
                 .quota_window_rows
                 .iter()
@@ -156,6 +169,7 @@ impl ProviderViewDto {
             endpoint: config.endpoint.clone(),
             enabled: config.enabled,
             has_api_key: !config.api_key.trim().is_empty(),
+            has_user_token: !config.user_token.trim().is_empty(),
             mapping: config.mapping.clone(),
         }
     }
@@ -185,12 +199,16 @@ mod tests {
             name: "One".into(),
             provider_type: "onetoken".into(),
             api_key: "super-secret-key".into(),
+            user_token: "platform-secret-token".into(),
             ..ProviderConfig::default()
         };
         let json = serde_json::to_string(&ProviderViewDto::from_config(&provider)).unwrap();
         assert!(!json.contains("super-secret-key"));
+        assert!(!json.contains("platform-secret-token"));
         assert!(!json.contains("apiKey"));
+        assert!(!json.contains("userToken"));
         assert!(json.contains("\"hasApiKey\":true"));
+        assert!(json.contains("\"hasUserToken\":true"));
     }
 
     #[test]
@@ -222,6 +240,7 @@ mod tests {
         )
         .unwrap();
         assert!(draft.api_key.is_none());
+        assert!(draft.user_token.is_none());
         assert!(draft.id.is_none());
         assert!(draft.enabled.is_none());
     }
@@ -234,6 +253,7 @@ mod tests {
             provider_type: "onetoken".into(),
             base_url: "https://api.example.com".into(),
             api_key: "super-secret-key".into(),
+            user_token: "platform-secret-token".into(),
             ..ProviderConfig::default()
         };
         let state = AppState::demo("C:\\demo".into());
@@ -242,7 +262,10 @@ mod tests {
         assert!(view.providers[0].has_api_key);
         let json = serde_json::to_string(&view).unwrap();
         assert!(!json.contains("super-secret-key"));
+        assert!(!json.contains("platform-secret-token"));
         assert!(!json.contains("apiKey"));
+        assert!(!json.contains("userToken"));
         assert!(json.contains("\"hasApiKey\":true"));
+        assert!(json.contains("\"hasUserToken\":true"));
     }
 }

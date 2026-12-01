@@ -1,13 +1,15 @@
 <script lang="ts">
-  import GlassMeter from "./GlassMeter.svelte";
+  import GlassMeter from "./glass-meter/GlassMeter.svelte";
   import type { QuotaWindowRow, UsageRow } from "../lib/types";
 
   let {
     quotaWindowRows,
     usageRows,
+    totalLabel = "累计",
   }: {
     quotaWindowRows: QuotaWindowRow[];
     usageRows: UsageRow[];
+    totalLabel?: string;
   } = $props();
 
   function usedPercent(text: string): number | null {
@@ -49,7 +51,13 @@
           <span class="quota-reset">{row.resetsAt} 重置</span>
           <strong class="quota-value">剩余 {remainingText(row.used)}</strong>
         </div>
-        <GlassMeter percent={remaining} label={`${row.label}剩余额度`} radius={8} color="var(--m3c-primary)" />
+        <GlassMeter
+          percent={remaining}
+          label={`${row.label}剩余额度`}
+          height={22}
+          radius={8}
+          color="var(--m3c-primary)"
+        />
       </div>
     {/each}
   </div>
@@ -60,7 +68,7 @@
     <div class="row head">
       <span>指标</span>
       <span>今日</span>
-      <span>累计</span>
+      <span>{totalLabel}</span>
     </div>
     {#each usageRows as row}
       <div class="row">

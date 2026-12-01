@@ -87,6 +87,7 @@ mod tests {
                     remaining_path: Some("remaining".into()),
                     ..CustomJsonMapping::default()
                 },
+                ..ProviderConfig::default()
             }],
         };
         save_config(&path, &second).expect("覆盖保存成功");

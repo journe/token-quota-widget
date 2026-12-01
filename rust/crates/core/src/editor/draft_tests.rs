@@ -172,6 +172,53 @@ fn generates_stable_provider_ids_and_deduplicates() {
 }
 
 #[test]
+fn draft_round_trips_user_token_without_making_it_required() {
+    let mut draft = ProviderDraft {
+        name: "DeepSeek".into(),
+        api_key: "local-only-key".into(),
+        user_token: "platform-token".into(),
+        ..ProviderDraft::default()
+    };
+    draft.apply_template(ProviderTemplate::DeepSeek);
+    assert!(draft.is_complete());
+    let provider = draft.to_provider();
+    assert_eq!(provider.user_token, "platform-token");
+    assert_eq!(
+        ProviderDraft::from_provider(&provider).user_token,
+        "platform-token"
+    );
+
+    draft.user_token.clear();
+    assert!(draft.is_complete());
+    assert!(draft.to_provider().user_token.is_empty());
+}
+
+#[test]
+fn deep_seek_accepts_user_token_without_api_key() {
+    let mut draft = ProviderDraft {
+        name: "DeepSeek".into(),
+        user_token: "platform-token".into(),
+        ..ProviderDraft::default()
+    };
+    draft.apply_template(ProviderTemplate::DeepSeek);
+    assert!(draft.is_complete());
+    let provider = draft.to_provider();
+    assert!(provider.api_key.is_empty());
+    assert_eq!(provider.user_token, "platform-token");
+    assert!(provider.is_complete_for_type());
+}
+
+#[test]
+fn deep_seek_requires_at_least_one_credential() {
+    let mut draft = ProviderDraft {
+        name: "DeepSeek".into(),
+        ..ProviderDraft::default()
+    };
+    draft.apply_template(ProviderTemplate::DeepSeek);
+    assert!(!draft.is_complete());
+}
+
+#[test]
 fn template_labels_are_stable() {
     assert_eq!(ProviderTemplate::DeepSeek.label(), "DeepSeek");
     assert_eq!(ProviderTemplate::OneToken.label(), "onetoken");

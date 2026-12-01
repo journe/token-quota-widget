@@ -27,8 +27,11 @@ export interface Card {
   amount: string;
   updated: string;
   status: CardStatus;
+  warning: string | null;
   badge: string;
   remainingPercent: number | null;
+  variant: "default" | "deepseek-platform";
+  usageTotalLabel: string;
   quotaWindowRows: QuotaWindowRow[];
   usageRows: UsageRow[];
 }
@@ -53,6 +56,7 @@ export interface ProviderView {
   endpoint: string;
   enabled: boolean;
   hasApiKey: boolean;
+  hasUserToken: boolean;
   mapping: CustomJsonMapping;
 }
 
@@ -63,6 +67,7 @@ export interface ProviderDraft {
   baseUrl: string;
   endpoint: string;
   apiKey?: string | null;
+  userToken?: string | null;
   enabled?: boolean | null;
   mapping: CustomJsonMapping;
 }

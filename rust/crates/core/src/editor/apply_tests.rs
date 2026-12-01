@@ -11,6 +11,7 @@ fn provider(id: &str) -> ProviderConfig {
         api_key: "local-key".into(),
         enabled: true,
         mapping: CustomJsonMapping::default(),
+        ..ProviderConfig::default()
     }
 }
 

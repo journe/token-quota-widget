@@ -54,6 +54,40 @@ fn apply_snapshots_keeps_order_and_isolates_errors() {
 }
 
 #[test]
+fn deepseek_platform_cards_use_a_distinct_variant_and_period_label() {
+    let config = parse_config(
+        r#"{"providers":[{"id":"ds","name":"DeepSeek","type":"custom-json","apiKey":"k"}]}"#,
+    )
+    .expect("配置应可解析");
+    let mut state = AppState::from_config(&config, "test".into());
+    let mut snapshot = QuotaSnapshot::success("ds");
+    snapshot.card_variant = crate::domain::model::CardVariant::DeepSeekPlatform;
+    state.apply_snapshots(&[snapshot]);
+    assert_eq!(
+        state.cards[0].variant,
+        crate::domain::model::CardVariant::DeepSeekPlatform
+    );
+    assert_eq!(state.cards[0].usage_total_label, "近 30 天");
+}
+
+#[test]
+fn fallback_warning_is_exposed_on_the_card() {
+    let config = parse_config(
+        r#"{"providers":[{"id":"ds","name":"DeepSeek","type":"custom-json","apiKey":"k"}]}"#,
+    )
+    .expect("配置应可解析");
+    let mut state = AppState::from_config(&config, "test".into());
+    let mut snapshot = QuotaSnapshot::success("ds");
+    snapshot.warning = Some("平台令牌失效，已回退".into());
+    state.apply_snapshots(&[snapshot]);
+    assert_eq!(state.cards[0].badge, "已回退");
+    assert_eq!(
+        state.cards[0].warning.as_deref(),
+        Some("平台令牌失效，已回退")
+    );
+}
+
+#[test]
 fn computes_remaining_progress_for_amounts_and_weekly_window() {
     let state = AppState::demo("demo".into());
     assert!((state.cards[0].remaining_percent.unwrap() - 0.74316).abs() < 0.001);

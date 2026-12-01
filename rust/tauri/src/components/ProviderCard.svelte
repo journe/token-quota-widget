@@ -43,6 +43,11 @@
       ? null
       : Math.min(1, Math.max(0, card.remainingPercent)),
   );
+  const platformCardStyle = $derived(
+    card.variant === "deepseek-platform"
+      ? "border: 1px solid color-mix(in srgb, var(--m3c-primary) 42%, transparent); background: linear-gradient(145deg, color-mix(in srgb, var(--m3c-primary-container) 34%, var(--m3c-surface-container-highest)), var(--m3c-surface-container-highest) 62%);"
+      : undefined,
+  );
 
   const quotaWindows = $derived(
     card.quotaWindowRows.filter(
@@ -69,13 +74,16 @@
   class:dragging
   aria-hidden={dragging}
 >
-  <Card variant="filled">
+  <Card variant="filled" style={platformCardStyle}>
     <div class="top">
       <span class="dot"></span>
       <div class="identity">
         <h2>{card.name}</h2>
         <p>{card.subtitle}</p>
       </div>
+      {#if card.variant === "deepseek-platform"}
+        <span class="source-tag">平台</span>
+      {/if}
       <span class="badge">{card.badge}</span>
       {#if total > 1}
         <button
@@ -133,6 +141,9 @@
       <div class="amount" class:error={card.status === "error"}>{card.amount}</div>
     {/if}
     <div class="updated" class:standalone={quotaWindows.length > 0}>{card.updated}</div>
+    {#if card.warning}
+      <p class="warning" role="status">{card.warning}</p>
+    {/if}
 
     {#if percent !== null && quotaWindows.length === 0}
       <div class="progress">
@@ -141,7 +152,11 @@
     {/if}
 
     {#if quotaWindows.length > 0 || card.usageRows.length > 0}
-      <QuotaRows quotaWindowRows={quotaWindows} usageRows={card.usageRows} />
+      <QuotaRows
+        quotaWindowRows={quotaWindows}
+        usageRows={card.usageRows}
+        totalLabel={card.usageTotalLabel}
+      />
     {/if}
   </Card>
 </div>
@@ -205,6 +220,17 @@
     color: var(--m3c-on-surface-variant);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .source-tag {
+    @apply --m3-label-small;
+    flex: none;
+    padding: 2px 7px;
+    border-radius: var(--m3-shape-full);
+    background: color-mix(in srgb, var(--m3c-primary) 20%, transparent);
+    color: var(--m3c-primary);
+    font-weight: 600;
+    line-height: 1.4;
   }
 
   .badge {
@@ -298,6 +324,12 @@
 
   .updated.standalone {
     margin-top: 8px;
+  }
+  .warning {
+    @apply --m3-body-small;
+    margin: 6px 0 0;
+    color: var(--app-status-loading);
+    line-height: 1.35;
   }
 
   .progress {

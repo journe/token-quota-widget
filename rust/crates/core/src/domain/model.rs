@@ -1,5 +1,12 @@
 use chrono::{DateTime, FixedOffset, NaiveDate, Utc};
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CardVariant {
+    #[default]
+    Default,
+    DeepSeekPlatform,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum QuotaLoadState {
     Loading,
@@ -39,6 +46,7 @@ pub struct UsageStatistics {
 pub struct QuotaSnapshot {
     pub provider_id: String,
     pub state: QuotaLoadState,
+    pub warning: Option<String>,
     pub remaining_amount: Option<f64>,
     pub used_amount: Option<f64>,
     pub total_amount: Option<f64>,
@@ -49,6 +57,7 @@ pub struct QuotaSnapshot {
     pub quota_windows: Vec<QuotaWindow>,
     pub expires_at: Option<NaiveDate>,
     pub updated_at: Option<DateTime<Utc>>,
+    pub card_variant: CardVariant,
 }
 
 impl QuotaSnapshot {
@@ -56,6 +65,7 @@ impl QuotaSnapshot {
         Self {
             provider_id: provider_id.into(),
             state: QuotaLoadState::Loading,
+            warning: None,
             remaining_amount: None,
             used_amount: None,
             total_amount: None,
@@ -66,6 +76,7 @@ impl QuotaSnapshot {
             quota_windows: Vec::new(),
             expires_at: None,
             updated_at: None,
+            card_variant: CardVariant::Default,
         }
     }
 

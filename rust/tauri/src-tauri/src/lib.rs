@@ -28,6 +28,9 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();
@@ -44,6 +47,8 @@ pub fn run() {
             commands::config::open_config_folder,
             commands::app::get_provider_templates,
             commands::app::get_app_info,
+            commands::deepseek::open_deepseek_login,
+            commands::deepseek::close_deepseek_login,
         ])
         .run(tauri::generate_context!())
         .expect("Tauri 应用启动失败");

@@ -69,6 +69,8 @@ rust/
 - onetoken 接口文档：`docs/providers/onetoken.md`
 - z.ai Coding Plan 接口文档：`docs/providers/zai-coding-plan.md`
 - CPA Token Usage 接口文档：`docs/providers/cpa-token-usage.md`
+- DeepSeek 余额与平台登录文档：`docs/providers/deepseek.md`
+- DeepSeek 平台私有用量接口文档：`docs/providers/deepseek-private-usage-api.md`
 
 ## 安全提醒
 

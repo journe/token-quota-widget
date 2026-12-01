@@ -32,6 +32,7 @@ fn draft(api_key: Option<&str>) -> ProviderDraftDto {
         base_url: "https://api.example.com".into(),
         endpoint: "/q".into(),
         api_key: api_key.map(str::to_string),
+        user_token: None,
         enabled: Some(true),
         mapping: CustomJsonMapping::default(),
     }
@@ -45,6 +46,7 @@ fn existing_provider() -> ProviderConfig {
         base_url: "https://api.example.com".into(),
         endpoint: "/q".into(),
         api_key: "old-secret".into(),
+        user_token: "old-platform-token".into(),
         enabled: true,
         mapping: CustomJsonMapping::default(),
     }
@@ -62,6 +64,79 @@ fn empty_key_rejects_new_provider() {
     assert_eq!(
         resolve_draft(&draft(None), None).unwrap_err(),
         "请填写 API Key"
+    );
+}
+
+#[test]
+fn empty_user_token_keeps_existing_platform_token() {
+    let provider =
+        resolve_draft(&draft(Some("new-key")), Some(&existing_provider())).expect("应可保存");
+    assert_eq!(provider.api_key, "new-key");
+    assert_eq!(provider.user_token, "old-platform-token");
+}
+
+#[test]
+fn user_token_is_optional_for_new_provider() {
+    let provider = resolve_draft(&draft(Some("new-key")), None).expect("应可保存");
+    assert!(provider.user_token.is_empty());
+}
+
+#[test]
+fn invalid_existing_user_token_is_dropped_when_saving() {
+    let mut existing = existing_provider();
+    existing.user_token = r#"{"value":null,"__version":"0"}"#.into();
+    let provider = resolve_draft(&draft(Some("new-key")), Some(&existing)).expect("应可保存");
+    assert!(provider.user_token.is_empty());
+}
+
+#[test]
+fn invalid_filled_user_token_is_rejected() {
+    let mut input = draft(Some("new-key"));
+    input.user_token = Some(r#"{"value":null,"__version":"0"}"#.into());
+    assert_eq!(
+        resolve_draft(&input, None).unwrap_err(),
+        "平台 User Token 格式不正确，请重新登录获取"
+    );
+}
+
+#[test]
+fn filled_user_token_replaces_existing_platform_token() {
+    let mut input = draft(Some("new-key"));
+    input.user_token = Some("  new-platform-token  ".into());
+    let provider = resolve_draft(&input, Some(&existing_provider())).expect("应可保存");
+    assert_eq!(provider.user_token, "new-platform-token");
+}
+
+fn deepseek_draft(api_key: Option<&str>, user_token: Option<&str>) -> ProviderDraftDto {
+    ProviderDraftDto {
+        id: None,
+        name: "DeepSeek".into(),
+        provider_type: "custom-json".into(),
+        base_url: "https://api.deepseek.com".into(),
+        endpoint: "/user/balance".into(),
+        api_key: api_key.map(str::to_string),
+        user_token: user_token.map(str::to_string),
+        enabled: Some(true),
+        mapping: CustomJsonMapping {
+            remaining_path: Some("balance_infos.0.total_balance".into()),
+            ..CustomJsonMapping::default()
+        },
+    }
+}
+
+#[test]
+fn deepseek_accepts_token_only_draft() {
+    let provider = resolve_draft(&deepseek_draft(None, Some("platform-token")), None)
+        .expect("Token-only 应可保存");
+    assert!(provider.api_key.is_empty());
+    assert_eq!(provider.user_token, "platform-token");
+}
+
+#[test]
+fn deepseek_requires_api_key_or_user_token() {
+    assert_eq!(
+        resolve_draft(&deepseek_draft(None, None), None).unwrap_err(),
+        "请填写 API Key 或平台 User Token"
     );
 }
 

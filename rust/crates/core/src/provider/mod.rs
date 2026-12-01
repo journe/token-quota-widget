@@ -1,5 +1,6 @@
 pub mod cpa;
 pub mod custom;
+pub mod deepseek;
 pub mod http;
 pub mod onetoken;
 pub mod repository;
@@ -19,6 +20,9 @@ pub const PARSING_ERROR: &str = "接口响应无法解析";
 pub const CPA_PARSING_ERROR: &str = "CPA 用量响应无法解析";
 
 pub fn fetch_provider(client: &dyn HttpClient, config: &ProviderConfig) -> QuotaSnapshot {
+    if !config.user_token.trim().is_empty() && deepseek::handles(config) {
+        return deepseek::fetch(client, config);
+    }
     match config.provider_type.as_str() {
         "onetoken" => onetoken::fetch(client, config),
         "zai-coding-plan" => zai::fetch(client, config),

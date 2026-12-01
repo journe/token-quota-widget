@@ -1,26 +1,61 @@
 <script lang="ts">
   interface Props {
     percent: number | null;
-    label: string;
+    label?: string;
+    width?: number | string;
+    height?: number;
     radius?: number;
     color?: string;
+    trackColor?: string;
+    particleCount?: number;
+    animated?: boolean;
+    transitionMs?: number;
   }
 
   let {
     percent,
-    label,
+    label = "进度",
+    width = "100%",
+    height = 22,
     radius = 8,
-    color = "var(--m3c-primary)",
+    color = "var(--m3c-primary, #5cc98a)",
+    trackColor = "#1a1c21",
+    particleCount = 90,
+    animated = true,
+    transitionMs = 500,
   }: Props = $props();
 
-  const outerRadius = $derived(Math.max(1, radius));
-  const innerRadius = $derived(Math.max(1, radius - 1));
-
+  const safeHeight = $derived(Math.max(2, finite(height, 22)));
+  const safeRadius = $derived(Math.max(0, finite(radius, 8)));
   const value = $derived(
-    percent === null ? 0 : Math.min(100, Math.max(0, percent)),
+    percent === null || !Number.isFinite(percent)
+      ? 0
+      : Math.min(100, Math.max(0, percent)),
+  );
+  const outerRadius = $derived(
+    Math.min(safeRadius, safeHeight / 2),
+  );
+  const innerRadius = $derived(
+    Math.max(0, Math.min(safeRadius - 1, (safeHeight - 2) / 2)),
+  );
+  const cssWidth = $derived(
+    typeof width === "number"
+      ? `${Math.max(0, finite(width, 0))}px`
+      : width,
+  );
+  const transition = $derived(Math.max(0, finite(transitionMs, 500)));
+  const particles = $derived(
+    createParticles(
+      Math.max(0, Math.round(finite(particleCount, 0))),
+      safeHeight,
+    ),
   );
 
-  function createParticles(count: number) {
+  function finite(value: number, fallback: number) {
+    return Number.isFinite(value) ? value : fallback;
+  }
+
+  function createParticles(count: number, height: number) {
     let seed = 0x2f6e2b1;
     const random = () => {
       seed = (seed + 0x6d2b79f5) | 0;
@@ -28,29 +63,33 @@
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
-    const columns = Math.ceil(count / 3);
+    const rows = Math.max(1, Math.min(6, Math.round(height / 8)));
+    const columns = Math.max(1, Math.ceil(count / rows));
+    const dot = Math.max(0.8, Math.min(1.8, height / 16));
     return Array.from({ length: count }, (_, index) => {
       const column = index % columns;
       const row = Math.floor(index / columns);
       return {
         x: ((column + random() * 0.8 + 0.1) / columns) * 100,
-        y: ((row + random() * 0.8 + 0.1) / 3) * 100,
-        size: 1 + random() * 1.3,
+        y: ((row + random() * 0.8 + 0.1) / rows) * 100,
+        size: dot * (0.7 + random() * 0.7),
         delay: -random() * 3.2,
         duration: 1.7 + random() * 2.4,
         peak: 0.35 + random() * 0.65,
       };
     });
   }
-
-  const particles = createParticles(90);
 </script>
 
 <div
   class="meter"
-  style={`--meter-fill: ${value}%; --meter-radius: ${outerRadius}px; --meter-inner-radius: ${innerRadius}px; --meter-color: ${color}`}
-  role="img"
+  class:no-motion={!animated}
+  style={`--meter-width: ${cssWidth}; --meter-height: ${safeHeight}px; --meter-radius: ${outerRadius}px; --meter-inner-radius: ${innerRadius}px; --meter-color: ${color}; --meter-track: ${trackColor}; --meter-fill: ${value}%; --meter-transition: ${transition}ms`}
+  role="progressbar"
   aria-label={label}
+  aria-valuemin={0}
+  aria-valuemax={100}
+  aria-valuenow={percent === null ? undefined : value}
 >
   <div class="track">
     <span class="grain base" aria-hidden="true"></span>
@@ -71,17 +110,21 @@
 
 <style>
   .meter {
-    width: 100%;
+    width: var(--meter-width);
   }
 
   .track {
     position: relative;
     width: 100%;
-    height: 22px;
+    height: var(--meter-height);
     overflow: hidden;
     border: 1px solid #2e3139;
     border-radius: var(--meter-radius);
-    background: linear-gradient(180deg, #1a1c21, #17191e);
+    background: linear-gradient(
+      180deg,
+      var(--meter-track),
+      color-mix(in srgb, var(--meter-track) 90%, black)
+    );
     box-shadow: inset 0 1px 6px rgb(0 0 0 / 38%);
   }
 
@@ -98,16 +141,16 @@
     inset: 0 auto 0 0;
     width: var(--meter-fill);
     border-radius: var(--meter-inner-radius) 1px 1px var(--meter-inner-radius);
-    background:
-      linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--meter-color) 8%, transparent),
-        color-mix(in srgb, var(--meter-color) 32%, transparent)
-      );
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--meter-color) 8%, transparent),
+      color-mix(in srgb, var(--meter-color) 32%, transparent)
+    );
     box-shadow:
       inset 0 0 0 1px color-mix(in srgb, var(--meter-color) 72%, white 10%),
       inset 0 -6px 10px color-mix(in srgb, var(--meter-color) 10%, transparent);
-    transition: width 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: width var(--meter-transition)
+      cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .fill::before {
@@ -126,7 +169,8 @@
     overflow: hidden;
     clip-path: inset(0 calc(100% - var(--meter-fill)) 0 0 round var(--meter-inner-radius));
     pointer-events: none;
-    transition: clip-path 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: clip-path var(--meter-transition)
+      cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .particle {
@@ -168,6 +212,19 @@
     box-shadow:
       0 0 4px color-mix(in srgb, var(--meter-color) 80%, transparent),
       0 0 10px color-mix(in srgb, var(--meter-color) 38%, transparent);
-    transition: left 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: left var(--meter-transition)
+      cubic-bezier(0.2, 0.8, 0.2, 1);
   }
+
+  .no-motion .fill,
+  .no-motion .particles,
+  .no-motion .edge {
+    transition: none;
+  }
+
+  .no-motion .particle {
+    opacity: var(--peak);
+    animation: none;
+  }
+
 </style>
