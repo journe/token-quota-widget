@@ -10,30 +10,21 @@ use crate::dto::{AppViewDto, ProviderDraftDto, TemplateDto};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
-use std::time::Instant;
-use token_quota_core::config::{
-    load_config, ConfigError, WidgetConfig, MAX_REFRESH_MINUTES, MIN_REFRESH_MINUTES,
-};
+use token_quota_core::config::{load_config, ConfigError, WidgetConfig};
 use token_quota_core::editor::{
     move_provider, remove_provider, save_config, upsert_config, ProviderTemplate,
 };
 use token_quota_core::model::AppState;
 use token_quota_core::provider::http::UreqClient;
 use token_quota_core::provider::repository::QuotaRepository;
-
-pub fn validate_interval(minutes: i64) -> Result<(), String> {
-    if !(MIN_REFRESH_MINUTES..=MAX_REFRESH_MINUTES).contains(&minutes) {
-        return Err("刷新间隔需在 1–60 分钟之间".to_string());
-    }
-    Ok(())
-}
+use token_quota_core::service::{validate_refresh_interval, RefreshTimer};
 
 pub struct QuotaService {
     config_path: PathBuf,
     config: Arc<RwLock<WidgetConfig>>,
     state: Arc<RwLock<AppState>>,
     refreshing: Arc<AtomicBool>,
-    last_refresh: Arc<Mutex<Instant>>,
+    last_refresh: Arc<Mutex<RefreshTimer>>,
     refresh: RefreshFn,
 }
 
@@ -67,7 +58,7 @@ impl QuotaService {
             config: Arc::new(RwLock::new(config)),
             state: Arc::new(RwLock::new(state)),
             refreshing: Arc::new(AtomicBool::new(false)),
-            last_refresh: Arc::new(Mutex::new(Instant::now())),
+            last_refresh: Arc::new(Mutex::new(RefreshTimer::new())),
             refresh,
         }
     }
@@ -99,7 +90,7 @@ impl QuotaService {
         let refresh = Arc::clone(&self.refresh);
         let state = Arc::clone(&self.state);
         let refreshing = Arc::clone(&self.refreshing);
-        let last_refresh = Arc::clone(&self.last_refresh);
+        let timer = Arc::clone(&self.last_refresh);
 
         std::thread::spawn(move || {
             let snapshots = refresh(&config);
@@ -108,7 +99,7 @@ impl QuotaService {
                 state.apply_snapshots(&snapshots);
                 state.finish_refresh();
             }
-            *last_refresh.lock().expect("刷新时间锁未被污染") = Instant::now();
+            timer.lock().expect("刷新时间锁未被污染").mark_finished();
             refreshing.store(false, Ordering::SeqCst);
             let view = {
                 let state = state.read().expect("状态锁未被污染");
@@ -207,7 +198,7 @@ impl QuotaService {
         minutes: i64,
         sink: Arc<dyn EventSink>,
     ) -> Result<AppViewDto, String> {
-        validate_interval(minutes)?;
+        validate_refresh_interval(minutes)?;
         let mut config = self.config.read().expect("配置锁未被污染").clone();
         if config.refresh_interval_minutes == minutes {
             return Ok(self.load());
@@ -228,18 +219,12 @@ impl QuotaService {
 
     pub fn should_auto_refresh(&self) -> bool {
         let config = self.config.read().expect("配置锁未被污染");
-        if config.providers.is_empty() || self.refreshing.load(Ordering::SeqCst) {
-            return false;
-        }
-        let minutes = config
-            .refresh_interval_minutes
-            .clamp(MIN_REFRESH_MINUTES, MAX_REFRESH_MINUTES);
-        let interval = std::time::Duration::from_secs(minutes as u64 * 60);
-        self.last_refresh
-            .lock()
-            .expect("刷新时间锁未被污染")
-            .elapsed()
-            >= interval
+        let timer = self.last_refresh.lock().expect("刷新时间锁未被污染");
+        timer.should_refresh(
+            config.refresh_interval_minutes,
+            !config.providers.is_empty(),
+            self.refreshing.load(Ordering::SeqCst),
+        )
     }
 
     fn persist(&self, config: &WidgetConfig) -> Result<(), String> {

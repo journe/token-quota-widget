@@ -68,15 +68,15 @@ fn empty_key_rejects_new_provider() {
 #[test]
 fn validate_interval_rejects_out_of_range() {
     assert_eq!(
-        validate_interval(0).unwrap_err(),
+        validate_refresh_interval(0).unwrap_err(),
         "刷新间隔需在 1–60 分钟之间"
     );
     assert_eq!(
-        validate_interval(61).unwrap_err(),
+        validate_refresh_interval(61).unwrap_err(),
         "刷新间隔需在 1–60 分钟之间"
     );
-    assert!(validate_interval(1).is_ok());
-    assert!(validate_interval(60).is_ok());
+    assert!(validate_refresh_interval(1).is_ok());
+    assert!(validate_refresh_interval(60).is_ok());
 }
 
 #[test]
