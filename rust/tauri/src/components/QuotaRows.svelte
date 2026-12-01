@@ -48,8 +48,8 @@
   .table {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    margin-top: 10px;
+    gap: 2px;
+    margin-top: 8px;
   }
 
   .quota .row {
@@ -60,12 +60,18 @@
     grid-template-columns: 40% 30% 30%;
   }
 
+  .table + .table {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--m3c-outline-variant);
+  }
+
   .row {
+    @apply --m3-label-small;
     display: grid;
-    color: var(--color-text);
-    font-size: 11px;
-    line-height: 15px;
+    color: var(--m3c-on-surface);
     font-variant-numeric: tabular-nums;
+    line-height: 1.4;
   }
 
   .row span:nth-child(2),
@@ -74,6 +80,6 @@
   }
 
   .head {
-    color: var(--color-muted);
+    color: var(--m3c-on-surface-variant);
   }
 </style>

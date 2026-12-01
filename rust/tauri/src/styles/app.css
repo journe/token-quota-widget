@@ -11,14 +11,15 @@ body,
 body {
   margin: 0;
   overflow: hidden;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: var(--font-ui);
+  background: var(--m3c-surface);
+  color: var(--m3c-on-surface);
+  font-family: var(--m3-font);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-button {
+button,
+input {
   font-family: inherit;
 }
 
@@ -26,8 +27,8 @@ button {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 18px;
   gap: 10px;
+  padding: 14px 14px 10px;
 }
 
 .content {
@@ -46,38 +47,41 @@ button {
 }
 
 .content::-webkit-scrollbar-thumb {
-  background: var(--color-track);
-  border-radius: 4px;
+  background: var(--m3c-outline-variant);
+  border-radius: var(--m3-shape-full);
 }
 
 .content::-webkit-scrollbar-thumb:hover {
-  background: var(--color-border);
+  background: var(--m3c-outline);
 }
 
 .loading {
-  padding: 18px;
-  color: var(--color-muted);
-  font-size: 13px;
+  @apply --m3-body-medium;
+  padding: 16px;
+  color: var(--m3c-on-surface-variant);
 }
 
 .card-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .notice {
-  margin-bottom: 6px;
-  color: var(--color-red);
-  font-size: 12px;
+  @apply --m3-body-small;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: var(--m3-shape-small);
+  background: var(--m3c-error-container);
+  color: var(--m3c-on-error-container);
 }
 
 .footer {
+  @apply --m3-label-small;
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: var(--color-muted);
-  font-size: 10px;
+  color: var(--m3c-on-surface-variant);
 }
 
 .footer span:last-child {

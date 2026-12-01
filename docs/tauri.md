@@ -5,13 +5,14 @@
 ## 当前能力
 
 - Windows 主窗口、深色标题栏与额度卡片列表。
+- Material 3 深色主题：基于 Svelte 5 + m3-svelte 7，使用紧凑密度适配 420×760 桌面挂件。
 - 系统托盘、关闭窗口隐藏、托盘“显示/隐藏”“刷新”“退出”。
 - 单实例：重复启动时恢复并聚焦现有窗口。
 - 启动后自动刷新，支持手动刷新与 1–60 分钟自动刷新。
 - 编辑、删除供应商；编辑已有供应商时 API Key 留空会保留旧密钥。
 - DeepSeek、onetoken、z.ai Coding Plan、CPA 本地用量、自定义五类模板。
 - 拖拽排序，以及菜单中的“上移”“下移”；排序失败会重新加载回滚。
-- 编辑器支持 Esc 关闭、打开时聚焦名称、Tab 焦点循环和行内错误提示。
+- 编辑器使用原生模态 Dialog，支持 Esc 关闭、打开时聚焦名称、焦点限制在弹窗内和行内错误提示。
 - API Key 不进入前端视图、日志或测试输出，只保存在本机配置文件。
 - macOS 使用菜单栏模式并隐藏 Dock 图标；当前配置已完成，真机验收待补做。
 
@@ -23,7 +24,10 @@ rust/
 │   ├── core/             配置、供应商适配、展示模型与编辑逻辑
 │   └── egui-app/         egui Windows 壳
 └── tauri/
-    ├── src/              Svelte 组件、状态与样式
+    ├── src/
+    │   ├── components/     Material 3 业务组件
+    │   ├── lib/            状态、类型与 Tauri 调用
+    │   └── styles/         M3 主题、密度与应用壳层样式
     └── src-tauri/        Tauri commands、托盘、窗口与平台配置
 ```
 
@@ -60,6 +64,31 @@ npm run tauri dev
 
 开发模式默认打开 `http://localhost:1420`，由 Tauri WebView2 承载。不要直接用普通浏览器访问该地址，因为 `invoke` 命令只在 Tauri 窗口中可用。
 
+### VSCode 启动
+
+项目已提供 `.vscode/launch.json` 与 `.vscode/tasks.json`：
+
+1. 用 VSCode 打开项目根目录 `F:\codeprojects\token-quota-widget`。
+2. 首次启动前安装前端依赖：`cd rust\tauri; npm ci`。
+3. 按 `F5`，选择 `Tauri: Dev`；或按 `Ctrl+Shift+B` 运行默认任务 `Tauri: Dev`。
+4. 也可从“终端 > 运行任务”执行 `Tauri: Check` 或 `Tauri: Build (frontend)`。
+
+`Tauri: Dev` 直接调用 `rust/tauri/node_modules/@tauri-apps/cli/tauri.js`，因此未执行 `npm ci` 时启动会失败。配置已把 `C:\Program Files\nodejs` 注入任务和调试进程的 `PATH`；如果 VSCode 是在安装 Node 之前启动的，仍建议完全退出并重新打开 VSCode，让集成终端继承最新的系统环境变量。
+
+## UI 方案（m3-svelte）
+
+- 组件统一从 `m3-svelte` 按需导入，图标从 `@ktibow/iconset-material-symbols` 按需导入，不依赖运行时 CDN。
+- `vite.config.ts` 必须启用 `functionsMixins({ deps: ["m3-svelte"] })`。该插件负责编译 m3-svelte 的函数、mixin 和 `--translucent()`，不要移除。
+- m3-svelte 的库样式必须通过 CSS `@import` 引入，不能从 `main.ts` 直接导入：`style` 导出条件只在 CSS 解析时生效。`src/styles/theme.css` 顶部保持：
+  ```css
+  @import "m3-svelte/etc/styles.css";
+  @import "m3-svelte/etc/recommended-styles.css";
+  ```
+- `src/styles/theme.css` 定义深色 M3 颜色角色、字体与 `--m3-density()`。当前密度为 `size - 0.5rem`（约 `-2`），使按钮、输入框和卡片适合桌面挂件。
+- `src/styles/app.css` 只保留应用壳层布局、滚动条、提示和页脚样式；组件内部样式写在各自 Svelte 文件中。
+- m3-svelte 组件根节点不接受自定义 `class`。需要布局时加 wrapper；确需覆盖内部节点时使用 `:global(.m3-container)`，不要用全局标签选择器大面积覆盖。
+- `npm run check` 可能对 `@apply` 报 `Unknown at rule @apply` 静态告警，这是 svelte-check 不认识函数式 CSS 的限制。以 `npm run build` 成功、且产物中不残留 `@apply` 或 `--m3-density` 为准。
+
 ## 测试与检查
 
 ```powershell
@@ -75,7 +104,8 @@ npm run build
 
 - Rust workspace 全部单元测试与集成测试通过。
 - Tauri commands、配置写入和供应商适配测试通过。
-- Svelte/TypeScript 类型检查为 0 错误、0 警告。
+- Svelte/TypeScript 类型检查为 0 错误；`@apply` 的静态告警可接受，见上文说明。
+- CSS 产物中不残留 `@apply` 或 `--m3-density`，确认函数与 mixin 已编译。
 - Vite 前端生产构建成功。
 
 ## 配置

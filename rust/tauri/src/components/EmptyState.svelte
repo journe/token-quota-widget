@@ -1,66 +1,78 @@
 <script lang="ts">
+  import { Card, Icon } from "m3-svelte";
+  import iconError from "@ktibow/iconset-material-symbols/error-rounded";
+  import iconKey from "@ktibow/iconset-material-symbols/key-rounded";
+
   let {
     configError,
     configPath,
   }: { configError: string | null; configPath: string } = $props();
 </script>
 
-<section class="empty">
-  <h2>{configError ? "配置读取失败" : "还没有供应商配置"}</h2>
-  {#if configError}
-    <p class="error">{configError}</p>
-  {/if}
-  <p>点击“添加”创建 config.json。</p>
-  {#if configPath}
-    <div class="path">
-      <span>配置文件路径</span>
-      <code title={configPath}>{configPath}</code>
+<div class="empty-card">
+  <Card variant="filled">
+    <div class="empty">
+      <Icon icon={configError ? iconError : iconKey} size={32} />
+      <h2>{configError ? "配置读取失败" : "还没有供应商配置"}</h2>
+      {#if configError}
+        <p class="error">{configError}</p>
+      {/if}
+      <p>点击右上角“添加”创建 config.json。</p>
+      {#if configPath}
+        <div class="path">
+          <span>配置文件路径</span>
+          <code title={configPath}>{configPath}</code>
+        </div>
+      {/if}
     </div>
-  {/if}
-</section>
+  </Card>
+</div>
 
 <style>
   .empty {
-    padding: 18px;
-    border-radius: 14px;
-    background: var(--color-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .empty > :global(svg) {
+    color: var(--m3c-primary);
   }
 
   h2 {
-    margin: 0;
-    color: var(--color-text);
-    font-size: 16px;
-    font-weight: 700;
+    @apply --m3-title-medium;
+    margin: 2px 0 0;
+    color: var(--m3c-on-surface);
   }
 
   p {
-    margin: 6px 0 0;
-    color: var(--color-muted);
-    font-size: 12px;
+    @apply --m3-body-small;
+    margin: 0;
+    color: var(--m3c-on-surface-variant);
     line-height: 1.5;
   }
 
   .error {
-    color: var(--color-red);
+    color: var(--m3c-error);
   }
 
   .path {
-    margin-top: 6px;
+    margin-top: 4px;
   }
 
   .path span {
+    @apply --m3-label-small;
     display: block;
-    color: var(--color-muted);
-    font-size: 11px;
+    color: var(--m3c-on-surface-variant);
   }
 
   code {
+    @apply --m3-label-small;
     display: block;
-    margin-top: 3px;
+    margin-top: 2px;
     overflow: hidden;
-    color: var(--color-text);
-    font-family: inherit;
-    font-size: 11px;
+    color: var(--m3c-on-surface);
+    font-family: var(--m3-font-mono);
     text-overflow: ellipsis;
     white-space: nowrap;
   }

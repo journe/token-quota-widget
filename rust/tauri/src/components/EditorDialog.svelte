@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick, untrack } from "svelte";
+  import { Button, Chip, Dialog, TextField } from "m3-svelte";
   import { messageOf } from "../lib/errors";
   import { blankMapping, detectTemplate } from "../lib/templates";
   import type {
@@ -23,6 +24,7 @@
     template: detectTemplate(provider, templates),
   }));
   const editing = initial.provider !== null;
+  let open = $state(true);
   let selectedKey = $state(initial.template?.key ?? "");
   let name = $state(initial.provider?.name ?? "");
   let apiKey = $state("");
@@ -33,10 +35,9 @@
     ...blankMapping(),
     ...(initial.provider?.mapping ?? {}),
   });
+  let nameField = $state<HTMLDivElement>();
   let busy = $state(false);
   let error = $state<string | null>(null);
-  let dialogElement = $state<HTMLDivElement>();
-  let nameInput = $state<HTMLInputElement>();
 
   const selected = $derived(
     templates.find((template) => template.key === selectedKey) ?? null,
@@ -53,7 +54,9 @@
   );
 
   onMount(() => {
-    void tick().then(() => nameInput?.focus());
+    void tick().then(() => {
+      nameField?.querySelector<HTMLInputElement>("input")?.focus();
+    });
   });
 
   function selectTemplate(template: Template) {
@@ -68,45 +71,7 @@
     error = null;
   }
 
-  function focusableElements(): HTMLElement[] {
-    if (!dialogElement) {
-      return [];
-    }
-    const selector =
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
-    return Array.from(
-      dialogElement.querySelectorAll<HTMLElement>(selector),
-    ).filter((element) => element.offsetParent !== null);
-  }
-
-  function handleKeydown(event: KeyboardEvent) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      if (!busy) {
-        onCancel();
-      }
-      return;
-    }
-    if (event.key !== "Tab") {
-      return;
-    }
-    const elements = focusableElements();
-    if (elements.length === 0) {
-      return;
-    }
-    const first = elements[0];
-    const last = elements[elements.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
-  async function submit(event: SubmitEvent) {
-    event.preventDefault();
+  async function submit() {
     if (!canSave || busy || !selected) {
       return;
     }
@@ -134,91 +99,146 @@
   }
 </script>
 
-<div
-  class="dialog-backdrop"
-  role="presentation"
-  bind:this={dialogElement}
-  onkeydown={handleKeydown}
+<Dialog
+  headline={editing ? "修改供应商配置" : "添加供应商配置"}
+  bind:open
+  closedby={busy ? "none" : "any"}
+  onclose={onCancel}
 >
-  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="editor-title">
-    <form onsubmit={submit}>
-      <h2 id="editor-title">{editing ? "修改供应商配置" : "添加供应商配置"}</h2>
-
-      <fieldset class="template-fieldset">
-        <legend>配置模板</legend>
-        {#if templates.length === 0}
-          <p class="form-error">模板尚未加载，请稍后重试。</p>
-        {:else}
-          <div class="chips">
-            {#each templates as template (template.key)}
-              <button
-                type="button"
-                class="chip"
-                class:active={template.key === selectedKey}
-                onclick={() => selectTemplate(template)}
-                disabled={busy}
-              >
-                {template.label}
-              </button>
-            {/each}
-          </div>
-        {/if}
-      </fieldset>
-
-      <label class="field">
-        <span>名称</span>
-        <input bind:this={nameInput} bind:value={name} aria-label="名称" disabled={busy} />
-      </label>
-
-      <label class="field">
-        <span>API Key</span>
-        <input
-          type="password"
-          bind:value={apiKey}
-          aria-label="API Key"
-          placeholder={editing ? "留空表示保持原密钥" : "必填"}
-          disabled={busy}
-        />
-        {#if editing}
-          <small>留空表示保持原密钥</small>
-        {/if}
-      </label>
-
-      {#if isCustom}
-        <label class="field">
-          <span>Base URL</span>
-          <input bind:value={baseUrl} aria-label="Base URL" disabled={busy} />
-        </label>
-        <label class="field">
-          <span>接口路径</span>
-          <input bind:value={endpoint} aria-label="接口路径" disabled={busy} />
-        </label>
-        <label class="field">
-          <span>剩余额度字段路径</span>
-          <input
-            bind:value={remainingPath}
-            aria-label="剩余额度字段路径"
-            placeholder="例如 data.balance"
-            disabled={busy}
-          />
-        </label>
+  <div class="form">
+    <fieldset class="template-fieldset">
+      <legend>配置模板</legend>
+      {#if templates.length === 0}
+        <p class="form-error">模板尚未加载，请稍后重试。</p>
+      {:else}
+        <div class="chips">
+          {#each templates as template (template.key)}
+            <Chip
+              variant="general"
+              selected={template.key === selectedKey}
+              onclick={() => selectTemplate(template)}
+              disabled={busy}
+            >
+              {template.label}
+            </Chip>
+          {/each}
+        </div>
       {/if}
+    </fieldset>
 
-      {#if !canSave && templates.length > 0}
-        <p class="form-warning">请填写全部必填字段</p>
-      {/if}
-      {#if error}
-        <p class="form-error" role="alert">{error}</p>
-      {/if}
+    <div class="field" bind:this={nameField}>
+      <TextField
+        label="名称"
+        bind:value={name}
+        disabled={busy}
+        required
+        autofocus
+        enter={submit}
+      />
+    </div>
 
-      <div class="dialog-actions">
-        <button class="primary" type="submit" disabled={!canSave || busy}>
-          {busy ? "保存中…" : "保存"}
-        </button>
-        <button class="neutral" type="button" onclick={onCancel} disabled={busy}>
-          取消
-        </button>
+    <div class="field">
+      <TextField
+        label="API Key"
+        type="password"
+        bind:value={apiKey}
+        disabled={busy}
+        placeholder={editing ? "留空表示保持原密钥" : "必填"}
+        enter={submit}
+      />
+      {#if editing}
+        <small>留空表示保持原密钥</small>
+      {/if}
+    </div>
+
+    {#if isCustom}
+      <div class="field">
+        <TextField label="Base URL" bind:value={baseUrl} disabled={busy} enter={submit} />
       </div>
-    </form>
+      <div class="field">
+        <TextField label="接口路径" bind:value={endpoint} disabled={busy} enter={submit} />
+      </div>
+      <div class="field">
+        <TextField
+          label="剩余额度字段路径"
+          bind:value={remainingPath}
+          disabled={busy}
+          placeholder="例如 data.balance"
+          enter={submit}
+        />
+      </div>
+    {/if}
+
+    {#if !canSave && templates.length > 0}
+      <p class="form-warning">请填写全部必填字段</p>
+    {/if}
+    {#if error}
+      <p class="form-error" role="alert">{error}</p>
+    {/if}
   </div>
-</div>
+
+  {#snippet buttons()}
+    <Button variant="text" onclick={onCancel} disabled={busy}>取消</Button>
+    <Button variant="filled" onclick={submit} disabled={!canSave || busy}>
+      {busy ? "保存中…" : "保存"}
+    </Button>
+  {/snippet}
+</Dialog>
+
+<style>
+  .form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .template-fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    @apply --m3-label-medium;
+    display: block;
+    margin-bottom: 6px;
+    padding: 0;
+    color: var(--m3c-on-surface-variant);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .field :global(.m3-container) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  small {
+    @apply --m3-body-small;
+    color: var(--m3c-on-surface-variant);
+  }
+
+  .form-warning,
+  .form-error {
+    @apply --m3-body-small;
+    margin: 0;
+  }
+
+  .form-warning {
+    color: var(--app-status-loading);
+  }
+
+  .form-error {
+    color: var(--m3c-error);
+  }
+</style>

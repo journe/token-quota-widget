@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Tauri: Dev",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/rust/tauri/node_modules/@tauri-apps/cli/tauri.js",
+      "args": ["dev"],
+      "cwd": "${workspaceFolder}/rust/tauri",
+      "console": "integratedTerminal",
+      "internalConsoleOptions": "neverOpen",
+      "skipFiles": ["<node_internals>/**"],
+      "env": {
+        "PATH": "${env:ProgramFiles}\\nodejs;${env:Path}"
+      }
+    }
+  ]
+}

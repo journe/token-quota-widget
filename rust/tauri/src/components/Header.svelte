@@ -1,4 +1,9 @@
 <script lang="ts">
+  import { Button, Icon } from "m3-svelte";
+  import iconAdd from "@ktibow/iconset-material-symbols/add-rounded";
+  import iconFolder from "@ktibow/iconset-material-symbols/folder-open-rounded";
+  import iconRefresh from "@ktibow/iconset-material-symbols/refresh-rounded";
+
   interface Props {
     lastUpdated: string;
     refreshing: boolean;
@@ -27,11 +32,39 @@
     {/if}
   </div>
   <div class="actions">
-    <button class="refresh" type="button" onclick={onRefresh} disabled={refreshing}>
-      {refreshing ? "刷新中…" : "刷新"}
-    </button>
-    <button class="ghost" type="button" onclick={onOpenFolder}>目录</button>
-    <button class="ghost" type="button" onclick={onAdd}>添加</button>
+    <Button
+      variant="tonal"
+      size="s"
+      iconType="left"
+      onclick={onRefresh}
+      disabled={refreshing}
+      title="刷新额度"
+    >
+      <Icon icon={iconRefresh} size={18} />
+      {refreshing ? "刷新中" : "刷新"}
+    </Button>
+    <Button
+      variant="text"
+      size="s"
+      square
+      iconType="full"
+      onclick={onOpenFolder}
+      title="打开配置目录"
+      aria-label="打开配置目录"
+    >
+      <Icon icon={iconFolder} size={20} />
+    </Button>
+    <Button
+      variant="filled"
+      size="s"
+      square
+      iconType="full"
+      onclick={onAdd}
+      title="添加供应商"
+      aria-label="添加供应商"
+    >
+      <Icon icon={iconAdd} size={20} />
+    </Button>
   </div>
 </header>
 
@@ -40,71 +73,42 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
   }
 
   .titles {
     min-width: 0;
+    flex: 1;
   }
 
   h1 {
+    @apply --m3-title-large;
     margin: 0;
-    color: var(--color-text);
-    font-size: 23px;
-    font-weight: 700;
+    overflow: hidden;
+    color: var(--m3c-on-surface);
+    font-weight: 600;
     line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   p {
-    margin: 4px 0 0;
-    color: var(--color-muted);
-    font-size: 12px;
+    @apply --m3-body-small;
+    margin: 2px 0 0;
+    color: var(--m3c-on-surface-variant);
   }
 
   .demo {
+    @apply --m3-label-small;
     display: inline-block;
-    margin-top: 4px;
-    color: var(--color-amber);
-    font-size: 11px;
+    margin-top: 2px;
+    color: var(--app-status-loading);
   }
 
   .actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     flex: none;
-  }
-
-  button {
-    height: 32px;
-    border-radius: 10px;
-    border: 1px solid transparent;
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  .refresh {
-    min-width: 64px;
-    padding: 0 12px;
-    border-color: var(--color-border);
-    background: var(--color-surface);
-    color: var(--color-text);
-  }
-
-  .refresh:disabled {
-    cursor: default;
-    opacity: 0.65;
-  }
-
-  .ghost {
-    min-width: 48px;
-    padding: 0 8px;
-    background: transparent;
-    color: var(--color-muted);
-  }
-
-  .ghost:hover,
-  .refresh:not(:disabled):hover {
-    background: var(--color-card);
   }
 </style>

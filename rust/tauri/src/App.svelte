@@ -7,10 +7,6 @@
   import ProviderCard from "./components/ProviderCard.svelte";
   import { createViewState } from "./lib/view.svelte";
   import type { ProviderDraft, ProviderView } from "./lib/types";
-  import "./styles/tokens.css";
-  import "./styles/app.css";
-  import "./styles/dialog.css";
-  import "./styles/provider-card.css";
 
   const app = createViewState();
   let editor = $state<{ provider: ProviderView | null } | null>(null);
@@ -132,7 +128,7 @@
         {#if app.view.configError}
           <p class="notice">{app.view.configError}</p>
         {/if}
-        <div class="card-list">
+        <div class="card-list" role="list">
           {#each app.view.cards as card, index (card.providerId)}
             {@const provider = providerById(card.providerId)}
             <ProviderCard
