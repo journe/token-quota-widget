@@ -1,5 +1,4 @@
 use super::{ui, DeleteTarget, QuotaApp};
-use std::time::Instant;
 use token_quota_core::config::ProviderConfig;
 use token_quota_core::editor::{
     move_provider, remove_provider, save_config, upsert_provider, EditorState,
@@ -109,7 +108,7 @@ impl QuotaApp {
         self.config = Some(config);
         self.receiver = None;
         self.state.refreshing = false;
-        self.last_refresh_finished = Instant::now();
+        self.refresh_timer.mark_finished();
         if let Some(config) = &self.config {
             self.state.set_providers_loading(config.providers.clone());
         }

@@ -1,7 +1,6 @@
 use super::QuotaApp;
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
-use token_quota_core::config::{MAX_REFRESH_MINUTES, MIN_REFRESH_MINUTES};
 
 const DEMO_REFRESH_DELAY: Duration = Duration::from_millis(600);
 
@@ -57,7 +56,7 @@ impl QuotaApp {
         self.state.finish_refresh();
         self.state.clear_notice();
         self.receiver = None;
-        self.last_refresh_finished = Instant::now();
+        self.refresh_timer.mark_finished();
     }
 
     pub(super) fn poll_demo_refresh(&mut self, ctx: &egui::Context) {
@@ -67,32 +66,30 @@ impl QuotaApp {
         if started.elapsed() >= DEMO_REFRESH_DELAY {
             self.state.finish_refresh();
             self.demo_refresh_started = None;
-            self.last_refresh_finished = Instant::now();
+            self.refresh_timer.mark_finished();
         } else {
             ctx.request_repaint_after(Duration::from_millis(100));
         }
-    }
-
-    fn auto_refresh_interval(&self) -> Option<Duration> {
-        let config = self.config.as_ref()?;
-        let minutes = config
-            .refresh_interval_minutes
-            .clamp(MIN_REFRESH_MINUTES, MAX_REFRESH_MINUTES);
-        Some(Duration::from_secs(minutes as u64 * 60))
     }
 
     pub(super) fn poll_auto_refresh(&mut self, ctx: &egui::Context) {
         if self.state.providers().is_empty() {
             return;
         }
-        let Some(interval) = self.auto_refresh_interval() else {
+        let Some(minutes) = self
+            .config
+            .as_ref()
+            .map(|config| config.refresh_interval_minutes)
+        else {
             return;
         };
-        let elapsed = self.last_refresh_finished.elapsed();
-        if self.receiver.is_none() && !self.state.refreshing && elapsed >= interval {
+        if self.receiver.is_none()
+            && !self.state.refreshing
+            && self.refresh_timer.should_refresh(minutes, true, false)
+        {
             self.start_refresh(ctx);
         }
-        let remaining = interval.saturating_sub(self.last_refresh_finished.elapsed());
+        let remaining = self.refresh_timer.remaining(minutes);
         ctx.request_repaint_after(remaining.min(Duration::from_secs(30)));
     }
 }

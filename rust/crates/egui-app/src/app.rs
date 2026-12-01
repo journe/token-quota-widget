@@ -9,6 +9,7 @@ use token_quota_core::editor::EditorState;
 use token_quota_core::model::AppState;
 use token_quota_core::provider::http::UreqClient;
 use token_quota_core::provider::repository::QuotaRepository;
+use token_quota_core::service::RefreshTimer;
 
 mod actions;
 mod folder;
@@ -26,7 +27,7 @@ pub struct QuotaApp {
     repository: Option<Arc<QuotaRepository>>,
     receiver: Option<Receiver<Vec<QuotaSnapshot>>>,
     config_dir: Option<PathBuf>,
-    last_refresh_finished: Instant,
+    refresh_timer: RefreshTimer,
     demo_refresh_started: Option<Instant>,
     editor: Option<EditorState>,
     delete_target: Option<DeleteTarget>,
@@ -53,7 +54,7 @@ impl QuotaApp {
                 repository: None,
                 receiver: None,
                 config_dir,
-                last_refresh_finished: Instant::now(),
+                refresh_timer: RefreshTimer::new(),
                 demo_refresh_started: None,
                 editor: None,
                 delete_target: None,
@@ -69,7 +70,7 @@ impl QuotaApp {
                         repository: Some(Arc::clone(&repository)),
                         receiver: None,
                         config_dir,
-                        last_refresh_finished: Instant::now(),
+                        refresh_timer: RefreshTimer::new(),
                         demo_refresh_started: None,
                         editor: None,
                         delete_target: None,
@@ -84,7 +85,7 @@ impl QuotaApp {
                         repository: Some(Arc::clone(&repository)),
                         receiver: None,
                         config_dir,
-                        last_refresh_finished: Instant::now(),
+                        refresh_timer: RefreshTimer::new(),
                         demo_refresh_started: None,
                         editor: None,
                         delete_target: None,
@@ -97,7 +98,7 @@ impl QuotaApp {
                     repository: None,
                     receiver: None,
                     config_dir,
-                    last_refresh_finished: Instant::now(),
+                    refresh_timer: RefreshTimer::new(),
                     demo_refresh_started: None,
                     editor: None,
                     delete_target: None,
@@ -112,7 +113,7 @@ impl QuotaApp {
                     repository: None,
                     receiver: None,
                     config_dir: None,
-                    last_refresh_finished: Instant::now(),
+                    refresh_timer: RefreshTimer::new(),
                     demo_refresh_started: None,
                     editor: None,
                     delete_target: None,
