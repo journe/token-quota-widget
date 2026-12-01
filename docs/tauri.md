@@ -1,6 +1,6 @@
 # Tauri 双平台版
 
-本目录记录 Token 额度面板的 Tauri 2 + Svelte 5 实现。它复用 `rust/crates/core` 的配置、供应商适配、展示模型和编辑逻辑，并与 egui 版共享同一份 `config.json`。
+本目录记录 Token 额度面板的 Tauri 2 + Svelte 5 实现。它复用 `rust/crates/core` 的配置、供应商适配、展示模型和编辑逻辑，并保持与既有配置格式兼容。
 
 ## 当前能力
 
@@ -21,8 +21,7 @@
 ```text
 rust/
 ├── crates/
-│   ├── core/             配置、供应商适配、展示模型与编辑逻辑
-│   └── egui-app/         egui Windows 壳
+│   └── core/             配置、供应商适配、展示模型与编辑逻辑
 └── tauri/
     ├── src/
     │   ├── components/     Material 3 业务组件
@@ -122,7 +121,7 @@ macOS：
 ~/Library/Application Support/TokenQuotaWidget/config.json
 ```
 
-Tauri 版与 egui 版共用配置。不要同时编辑两套 UI 的同一份配置；后写入者会覆盖先写入者，启动前建议先退出另一版本。当前暂不提供跨进程配置锁。
+同一用户下建议只运行一个实例，避免多实例同时编辑配置时后写入者覆盖先写入者；当前暂不提供跨进程配置锁。
 
 ## Windows 打包
 
@@ -201,8 +200,6 @@ macOS 真机需要重点验收：
 | --- | ---: | ---: |
 | Tauri 可执行文件 `token-quota-tauri.exe` | 6,599,680 | 6.29 MiB |
 | NSIS 安装包 `TokenQuotaWidget_0.5.0_x64-setup.exe` | 2,413,254 | 2.30 MiB |
-| egui 可执行文件 `token-quota-rust.exe` | 5,515,264 | 5.26 MiB |
-| egui 便携 ZIP `token-quota-rust-0.4.0-windows-x64.zip` | 2,946,411 | 2.81 MiB |
 
 NSIS 安装包 SHA256：
 
@@ -218,7 +215,7 @@ NSIS 安装包 SHA256：
 - Node.js `v26.13.1`
 - Vite `7.3.8`
 
-说明：NSIS 安装包不内置 WebView2 Runtime，而是按需下载安装，因此安装包体积明显小于 Chromium 类桌面应用。Tauri exe 比 egui exe 大约 1 MiB，主要来自 WebView2 宿主、托盘和单实例插件。macOS universal 产物体积待真机构建后补充。
+说明：NSIS 安装包不内置 WebView2 Runtime，而是按需下载安装，因此安装包体积明显小于 Chromium 类桌面应用。macOS universal 产物体积待真机构建后补充。
 
 ## 安全
 
@@ -232,4 +229,4 @@ NSIS 安装包 SHA256：
 - macOS 尚未在真机完成 `.app` / `.dmg` 验收。
 - 未配置自动更新与代码签名。
 - 自动刷新在程序运行期间生效，系统休眠恢复后的补偿刷新尚未单独处理。
-- Tauri 与 egui 共用配置，暂不提供跨进程配置锁。
+- 多实例同时编辑配置时，后写入者会覆盖先写入者；暂不提供跨进程配置锁。

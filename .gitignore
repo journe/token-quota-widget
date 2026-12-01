@@ -1,14 +1,8 @@
-.gradle/
-build/
-local.properties
 .idea/
 .vscode/*
 !.vscode/launch.json
 !.vscode/tasks.json
-!rust/.vscode/
-!rust/.vscode/**
 *.iml
-.kotlin/
 .DS_Store
 Thumbs.db
 rust/target/
