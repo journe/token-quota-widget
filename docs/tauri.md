@@ -6,9 +6,9 @@
 
 - Windows 主窗口、深色标题栏与额度卡片列表。
 - Material 3 深色主题：基于 Svelte 5 + m3-svelte 7，使用紧凑密度适配 420×760 桌面挂件。
-- 系统托盘、关闭窗口隐藏、托盘“显示/隐藏”“刷新”“退出”。
+- 系统托盘、关闭窗口隐藏、托盘“显示/隐藏”“刷新”“设置”“退出”。
 - 单实例：重复启动时恢复并聚焦现有窗口。
-- 启动后自动刷新，支持手动刷新与 1–60 分钟自动刷新。
+- 启动后自动刷新，支持手动刷新与托盘“设置”中的 1–60 分钟自动刷新间隔。
 - 编辑、删除供应商；编辑已有供应商时 API Key 留空会保留旧密钥。
 - DeepSeek、onetoken、z.ai Coding Plan、CPA 本地用量、自定义五类模板。
 - 拖拽排序，以及菜单中的“上移”“下移”；排序失败会重新加载回滚。
@@ -83,10 +83,37 @@ npm run tauri dev
   @import "m3-svelte/etc/styles.css";
   @import "m3-svelte/etc/recommended-styles.css";
   ```
-- `src/styles/theme.css` 定义深色 M3 颜色角色、字体与 `--m3-density()`。当前密度为 `size - 0.5rem`（约 `-2`），使按钮、输入框和卡片适合桌面挂件。
-- `src/styles/app.css` 只保留应用壳层布局、滚动条、提示和页脚样式；组件内部样式写在各自 Svelte 文件中。
+- `src/styles/theme.css` 定义深色 M3 颜色角色、字体与 `--m3-density()`。应用壳层、按钮和卡片可使用紧凑密度（`size - 0.5rem`，约 `-2`）适配 420×760 挂件；但表单输入框等 M3 标准控件不得随壳层一起压缩，必须保持 Material 3 规范尺寸。
+- `src/styles/app.css` 只保留应用壳层布局、滚动条、提示、跨组件动效和必要的 m3-svelte 规范覆盖；组件内部样式写在各自 Svelte 文件中。覆盖 m3-svelte 内部节点时必须限定到具体组件结构，并写明对应的 Material 3 规范依据。
 - m3-svelte 组件根节点不接受自定义 `class`。需要布局时加 wrapper；确需覆盖内部节点时使用 `:global(.m3-container)`，不要用全局标签选择器大面积覆盖。
 - `npm run check` 可能对 `@apply` 报 `Unknown at rule @apply` 静态告警，这是 svelte-check 不认识函数式 CSS 的限制。以 `npm run build` 成功、且产物中不残留 `@apply` 或 `--m3-density` 为准。
+
+### M3 组件规范
+
+所有 `m3-svelte` 组件（按钮、Chip、Dialog、TextField 等）都必须以官方 Material 3 规范为准，不得只凭视觉感觉修改尺寸、间距、排版或状态样式。需要适配小窗口时，优先调整外层布局或使用 M3 官方 density；不得压缩关键控件的标签、文字、点击区域和状态间距。
+
+填充式文本框按 M3 标准实现：
+
+- 容器高度 56dp。
+- 浮动标签距顶部 8dp，浮动状态行高 12dp。
+- 标签与输入行之间保留 4dp。
+- 输入行高度 24dp，底部内边距 8dp。
+- 水平内边距 16dp。
+- 当前通过 `src/styles/app.css` 对 m3-svelte `TextField` 做有限覆盖；修改该规则后必须实机检查空白、聚焦、已填值、错误和禁用状态。
+
+使用 `TextField` 时：
+
+- 带浮动标签时不要同时传 `placeholder`。m3-svelte 当前实现会让标签与 placeholder 同时占用输入行，导致排版错误；需要提示时使用字段下方的 `small` 或 supporting text。
+- 表单错误和辅助说明放在字段下方，不挤占标准 56dp 控件高度。
+
+Dialog 等带进出场的组件：
+
+- 进入使用 Material 3 emphasized decelerate，退出使用 emphasized accelerate；关闭时先播放退出动画，再卸载组件，不能直接清空父级状态导致 DOM 立即移除。
+- 动效时长与 JS 关闭延迟必须保持一致。
+
+任何偏离上述规范的特例，都必须在本文档记录原因、影响范围和验收方式。
+
+参考：<https://m3.material.io/components/text-fields/overview>
 
 ## 测试与检查
 

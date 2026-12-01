@@ -10,4 +10,6 @@ export const events = {
     listen<AppView>("quota://config-changed", (event) => handler(event.payload)),
   onNotice: (handler: (message: string) => void): Promise<UnlistenFn> =>
     listen<string>("quota://notice", (event) => handler(event.payload)),
+  onOpenSettings: (handler: () => void): Promise<UnlistenFn> =>
+    listen("app://open-settings", () => handler()),
 };

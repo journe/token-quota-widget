@@ -74,6 +74,10 @@ export function createViewState() {
     }
   }
 
+  async function setRefreshInterval(minutes: number) {
+    apply(await api.setRefreshInterval(minutes));
+  }
+
   async function start() {
     if (unlisteners.length > 0) {
       return;
@@ -134,6 +138,7 @@ export function createViewState() {
     updateProvider,
     deleteProvider,
     reorderProvider,
+    setRefreshInterval,
     start,
     dispose,
   };

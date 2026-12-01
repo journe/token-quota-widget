@@ -89,3 +89,65 @@ input {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+body.card-dragging,
+body.card-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+.card-drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+div.m3-container:has(> input[placeholder=" "]) {
+  height: 3.5rem;
+}
+
+.m3-container > input[placeholder=" "] {
+  padding: 1.5rem 1rem 0.5rem;
+}
+
+.m3-container > input[placeholder=" "]:focus ~ label,
+.m3-container > input[placeholder=" "]:not(:placeholder-shown) ~ label {
+  top: 0.5rem;
+  line-height: 0.75rem;
+}
+
+dialog[open][data-closing="true"] {
+  pointer-events: none;
+  animation: editor-dialog-out 180ms
+    var(--m3-timing-function-emphasized-accel) forwards;
+}
+
+dialog[open][data-closing="true"]::backdrop {
+  animation: editor-dialog-backdrop-out 180ms
+    var(--m3-timing-function-emphasized-accel) forwards;
+}
+
+@keyframes editor-dialog-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+    clip-path: inset(0 0 0 0 round var(--m3-dialog-shape));
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-0.75rem) scaleY(0.96);
+    clip-path: inset(0 0 100% 0 round var(--m3-dialog-shape));
+  }
+}
+
+@keyframes editor-dialog-backdrop-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}

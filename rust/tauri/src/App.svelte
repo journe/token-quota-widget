@@ -1,18 +1,44 @@
 <script lang="ts">
+  import type { UnlistenFn } from "@tauri-apps/api/event";
   import { onMount } from "svelte";
+  import { flip } from "svelte/animate";
   import DeleteDialog from "./components/DeleteDialog.svelte";
   import EditorDialog from "./components/EditorDialog.svelte";
   import EmptyState from "./components/EmptyState.svelte";
   import Header from "./components/Header.svelte";
   import ProviderCard from "./components/ProviderCard.svelte";
+  import SettingsDialog from "./components/SettingsDialog.svelte";
+  import { createCardDrag, DRAG_FLIP_MS } from "./lib/card-drag.svelte";
+  import { events } from "./lib/events";
   import { createViewState } from "./lib/view.svelte";
   import type { ProviderDraft, ProviderView } from "./lib/types";
 
   const app = createViewState();
+  const drag = createCardDrag((from, to) => app.reorderProvider(from, to));
   let editor = $state<{ provider: ProviderView | null } | null>(null);
   let deleting = $state<ProviderView | null>(null);
-  let dragIndex = $state<number | null>(null);
-  let dragOverIndex = $state<number | null>(null);
+  let listEl = $state<HTMLDivElement>();
+  let settingsOpen = $state(false);
+  let settingsUnlisten: UnlistenFn | null = null;
+  let disposed = false;
+
+  const cards = $derived.by(() => {
+    const all = app.view?.cards ?? [];
+    const preview = drag.previewIds;
+    if (!drag.draggingId || preview.length === 0) {
+      return all;
+    }
+    const byId = new Map(all.map((card) => [card.providerId, card]));
+    const ordered = preview.flatMap((id) => {
+      const card = byId.get(id);
+      return card ? [card] : [];
+    });
+    const known = new Set(preview);
+    return [
+      ...ordered,
+      ...all.filter((card) => !known.has(card.providerId)),
+    ];
+  });
 
   function shortPath(path: string): string {
     return path.length <= 46 ? path : `…${path.slice(-42)}`;
@@ -36,7 +62,6 @@
     } else {
       await app.addProvider(draft);
     }
-    editor = null;
   }
 
   async function confirmDelete() {
@@ -47,40 +72,6 @@
     deleting = null;
   }
 
-  function handleDragStart(index: number, event: DragEvent) {
-    dragIndex = index;
-    dragOverIndex = null;
-    if (event.dataTransfer) {
-      event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", String(index));
-    }
-  }
-
-  function handleDragOver(index: number, event: DragEvent) {
-    event.preventDefault();
-    if (event.dataTransfer) {
-      event.dataTransfer.dropEffect = "move";
-    }
-    if (dragIndex !== null && dragIndex !== index) {
-      dragOverIndex = index;
-    }
-  }
-
-  function handleDrop(index: number) {
-    const from = dragIndex;
-    dragIndex = null;
-    dragOverIndex = null;
-    if (from === null || from === index) {
-      return;
-    }
-    void app.reorderProvider(from, index);
-  }
-
-  function handleDragEnd() {
-    dragIndex = null;
-    dragOverIndex = null;
-  }
-
   function move(index: number, offset: number, total: number) {
     const target = index + offset;
     if (target < 0 || target >= total) {
@@ -89,9 +80,31 @@
     void app.reorderProvider(index, target);
   }
 
+  async function saveSettings(minutes: number) {
+    await app.setRefreshInterval(minutes);
+    settingsOpen = false;
+  }
+
   onMount(() => {
     void app.start();
+    void events
+      .onOpenSettings(() => {
+        settingsOpen = true;
+      })
+      .then((unlisten) => {
+        if (disposed) {
+          void unlisten();
+          return;
+        }
+        settingsUnlisten = unlisten;
+      })
+      .catch(() => undefined);
+
     return () => {
+      disposed = true;
+      void settingsUnlisten?.();
+      settingsUnlisten = null;
+      drag.dispose();
       void app.dispose();
     };
   });
@@ -128,29 +141,35 @@
         {#if app.view.configError}
           <p class="notice">{app.view.configError}</p>
         {/if}
-        <div class="card-list" role="list">
-          {#each app.view.cards as card, index (card.providerId)}
+        <div class="card-list" role="list" bind:this={listEl}>
+          {#each cards as card, index (card.providerId)}
             {@const provider = providerById(card.providerId)}
-            <ProviderCard
-              {card}
-              {index}
-              total={app.view.cards.length}
-              editable={provider !== null}
-              dragging={dragIndex === index}
-              dragOver={dragOverIndex === index}
-              onEdit={() => {
-                if (provider) openEdit(provider);
-              }}
-              onDelete={() => {
-                if (provider) deleting = provider;
-              }}
-              onMoveUp={() => move(index, -1, app.view?.cards.length ?? 0)}
-              onMoveDown={() => move(index, 1, app.view?.cards.length ?? 0)}
-              onDragStart={handleDragStart}
-              onDragOver={handleDragOver}
-              onDrop={handleDrop}
-              onDragEnd={handleDragEnd}
-            />
+            <div
+              class="card-slot"
+              class:placeholder={drag.draggingId === card.providerId}
+              data-provider-id={card.providerId}
+              role="listitem"
+              animate:flip={{ duration: DRAG_FLIP_MS }}
+            >
+              <ProviderCard
+                {card}
+                {index}
+                total={cards.length}
+                editable={provider !== null}
+                dragging={drag.draggingId === card.providerId}
+                onEdit={() => {
+                  if (provider) openEdit(provider);
+                }}
+                onDelete={() => {
+                  if (provider) deleting = provider;
+                }}
+                onMoveUp={() => move(index, -1, cards.length)}
+                onMoveDown={() => move(index, 1, cards.length)}
+                onDragStart={(event) => {
+                  if (listEl) drag.begin(event, card.providerId, listEl);
+                }}
+              />
+            </div>
           {/each}
         </div>
       {/if}
@@ -179,3 +198,28 @@
     onConfirm={confirmDelete}
   />
 {/if}
+
+{#if settingsOpen}
+  <SettingsDialog
+    interval={app.view?.refreshIntervalMinutes ?? 5}
+    configPath={app.view?.configPath ?? ""}
+    onCancel={() => (settingsOpen = false)}
+    onSave={saveSettings}
+    onOpenFolder={app.openConfigFolder}
+  />
+{/if}
+
+<style>
+  .card-slot {
+    border-radius: var(--m3-shape-medium);
+    transition:
+      background-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  .card-slot.placeholder {
+    background: color-mix(in srgb, var(--m3c-primary) 7%, transparent);
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--m3c-primary) 22%, transparent);
+  }
+</style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import GlassMeter from "./GlassMeter.svelte";
   import type { QuotaWindowRow, UsageRow } from "../lib/types";
 
   let {
@@ -8,20 +9,47 @@
     quotaWindowRows: QuotaWindowRow[];
     usageRows: UsageRow[];
   } = $props();
+
+  function usedPercent(text: string): number | null {
+    const match = text.match(/-?\d+(?:\.\d+)?/);
+    return match ? Number(match[0]) : null;
+  }
+
+  function remainingPercent(text: string): number | null {
+    const used = usedPercent(text);
+    if (used === null) {
+      return null;
+    }
+    return Math.min(100, Math.max(0, 100 - used));
+  }
+
+  function remainingText(text: string): string {
+    const remaining = remainingPercent(text);
+    if (remaining === null) {
+      return "-";
+    }
+    return `${trimNumber(remaining)}%`;
+  }
+
+  function trimNumber(value: number): string {
+    if (Number.isInteger(value)) {
+      return String(value);
+    }
+    return value.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
+  }
 </script>
 
 {#if quotaWindowRows.length > 0}
-  <div class="table quota">
-    <div class="row head">
-      <span>额度周期</span>
-      <span>已用</span>
-      <span>重置时间</span>
-    </div>
-    {#each quotaWindowRows as row}
-      <div class="row">
-        <span>{row.label}</span>
-        <span>{row.used}</span>
-        <span>{row.resetsAt}</span>
+  <div class="quota-meters">
+    {#each quotaWindowRows as row (row.label)}
+      {@const remaining = remainingPercent(row.used)}
+      <div class="quota-meter">
+        <div class="quota-head">
+          <span class="quota-label">{row.label}</span>
+          <span class="quota-reset">{row.resetsAt} 重置</span>
+          <strong class="quota-value">剩余 {remainingText(row.used)}</strong>
+        </div>
+        <GlassMeter percent={remaining} label={`${row.label}剩余额度`} radius={8} color="var(--m3c-primary)" />
       </div>
     {/each}
   </div>
@@ -45,6 +73,49 @@
 {/if}
 
 <style>
+  .quota-meters {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .quota-meter {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .quota-head {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .quota-label {
+    @apply --m3-label-small;
+    color: var(--m3c-on-surface);
+    font-weight: 600;
+  }
+
+  .quota-reset {
+    @apply --m3-label-small;
+    overflow: hidden;
+    color: var(--m3c-on-surface-variant);
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .quota-value {
+    @apply --m3-label-medium;
+    color: var(--m3c-on-surface);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
   .table {
     display: flex;
     flex-direction: column;
@@ -52,16 +123,11 @@
     margin-top: 8px;
   }
 
-  .quota .row {
-    grid-template-columns: 44% 24% 32%;
-  }
-
   .usage .row {
     grid-template-columns: 40% 30% 30%;
   }
 
-  .table + .table {
-    margin-top: 8px;
+  .quota-meters + .usage {
     padding-top: 8px;
     border-top: 1px solid var(--m3c-outline-variant);
   }

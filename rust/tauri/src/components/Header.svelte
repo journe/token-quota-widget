@@ -35,13 +35,14 @@
     <Button
       variant="tonal"
       size="s"
-      iconType="left"
+      square
+      iconType="full"
       onclick={onRefresh}
       disabled={refreshing}
       title="刷新额度"
+      aria-label="刷新额度"
     >
-      <Icon icon={iconRefresh} size={18} />
-      {refreshing ? "刷新中" : "刷新"}
+      <Icon icon={iconRefresh} size={20} />
     </Button>
     <Button
       variant="text"

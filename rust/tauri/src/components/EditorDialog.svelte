@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick, untrack } from "svelte";
+  import { onDestroy, onMount, tick, untrack } from "svelte";
   import { Button, Chip, Dialog, TextField } from "m3-svelte";
   import { messageOf } from "../lib/errors";
   import { blankMapping, detectTemplate } from "../lib/templates";
@@ -25,6 +25,9 @@
   }));
   const editing = initial.provider !== null;
   let open = $state(true);
+  const CLOSE_ANIMATION_MS = 180;
+  let closing = $state(false);
+  let closeTimer: ReturnType<typeof setTimeout> | null = null;
   let selectedKey = $state(initial.template?.key ?? "");
   let name = $state(initial.provider?.name ?? "");
   let apiKey = $state("");
@@ -59,6 +62,10 @@
     });
   });
 
+  onDestroy(() => {
+    if (closeTimer) clearTimeout(closeTimer);
+  });
+
   function selectTemplate(template: Template) {
     selectedKey = template.key;
     if (template.key === "Custom") {
@@ -69,6 +76,22 @@
     remainingPath = template.mapping.remainingPath ?? "";
     mapping = { ...blankMapping(), ...template.mapping };
     error = null;
+  }
+
+  function requestClose(force = false) {
+    if (closing || (busy && !force)) {
+      return;
+    }
+    closing = true;
+    closeTimer = setTimeout(() => {
+      open = false;
+      closeTimer = null;
+    }, CLOSE_ANIMATION_MS);
+  }
+
+  function handleNativeCancel(event: Event) {
+    event.preventDefault();
+    requestClose();
   }
 
   async function submit() {
@@ -91,6 +114,7 @@
     };
     try {
       await onSave(draft);
+      requestClose(true);
     } catch (cause) {
       error = messageOf(cause);
     } finally {
@@ -103,6 +127,8 @@
   headline={editing ? "修改供应商配置" : "添加供应商配置"}
   bind:open
   closedby={busy ? "none" : "any"}
+  oncancel={handleNativeCancel}
+  data-closing={closing}
   onclose={onCancel}
 >
   <div class="form">
@@ -143,11 +169,12 @@
         type="password"
         bind:value={apiKey}
         disabled={busy}
-        placeholder={editing ? "留空表示保持原密钥" : "必填"}
         enter={submit}
       />
       {#if editing}
         <small>留空表示保持原密钥</small>
+      {:else}
+        <small>密钥只保存在本机配置文件中</small>
       {/if}
     </div>
 
@@ -163,9 +190,9 @@
           label="剩余额度字段路径"
           bind:value={remainingPath}
           disabled={busy}
-          placeholder="例如 data.balance"
           enter={submit}
         />
+        <small>例如 data.balance</small>
       </div>
     {/if}
 
@@ -178,7 +205,7 @@
   </div>
 
   {#snippet buttons()}
-    <Button variant="text" onclick={onCancel} disabled={busy}>取消</Button>
+    <Button variant="text" onclick={() => requestClose()} disabled={busy}>取消</Button>
     <Button variant="filled" onclick={submit} disabled={!canSave || busy}>
       {busy ? "保存中…" : "保存"}
     </Button>

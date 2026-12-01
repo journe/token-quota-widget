@@ -1,0 +1,173 @@
+<script lang="ts">
+  interface Props {
+    percent: number | null;
+    label: string;
+    radius?: number;
+    color?: string;
+  }
+
+  let {
+    percent,
+    label,
+    radius = 8,
+    color = "var(--m3c-primary)",
+  }: Props = $props();
+
+  const outerRadius = $derived(Math.max(1, radius));
+  const innerRadius = $derived(Math.max(1, radius - 1));
+
+  const value = $derived(
+    percent === null ? 0 : Math.min(100, Math.max(0, percent)),
+  );
+
+  function createParticles(count: number) {
+    let seed = 0x2f6e2b1;
+    const random = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const columns = Math.ceil(count / 3);
+    return Array.from({ length: count }, (_, index) => {
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      return {
+        x: ((column + random() * 0.8 + 0.1) / columns) * 100,
+        y: ((row + random() * 0.8 + 0.1) / 3) * 100,
+        size: 1 + random() * 1.3,
+        delay: -random() * 3.2,
+        duration: 1.7 + random() * 2.4,
+        peak: 0.35 + random() * 0.65,
+      };
+    });
+  }
+
+  const particles = createParticles(90);
+</script>
+
+<div
+  class="meter"
+  style={`--meter-fill: ${value}%; --meter-radius: ${outerRadius}px; --meter-inner-radius: ${innerRadius}px; --meter-color: ${color}`}
+  role="img"
+  aria-label={label}
+>
+  <div class="track">
+    <span class="grain base" aria-hidden="true"></span>
+    {#if value > 0}
+      <span class="fill" aria-hidden="true"></span>
+      <span class="particles" aria-hidden="true">
+        {#each particles as particle}
+          <span
+            class="particle"
+            style={`--x: ${particle.x}%; --y: ${particle.y}%; --size: ${particle.size}px; --delay: ${particle.delay}s; --duration: ${particle.duration}s; --peak: ${particle.peak}`}
+          ></span>
+        {/each}
+      </span>
+      <span class="edge" aria-hidden="true"></span>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .meter {
+    width: 100%;
+  }
+
+  .track {
+    position: relative;
+    width: 100%;
+    height: 22px;
+    overflow: hidden;
+    border: 1px solid #2e3139;
+    border-radius: var(--meter-radius);
+    background: linear-gradient(180deg, #1a1c21, #17191e);
+    box-shadow: inset 0 1px 6px rgb(0 0 0 / 38%);
+  }
+
+  .grain {
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='3'%3E%3Crect x='0.7' y='0.7' width='1.6' height='1.6' rx='0.3' fill='%23969ea8' fill-opacity='0.10'/%3E%3C/svg%3E");
+    background-size: 3px 3px;
+    pointer-events: none;
+  }
+
+  .fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--meter-fill);
+    border-radius: var(--meter-inner-radius) 1px 1px var(--meter-inner-radius);
+    background:
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--meter-color) 8%, transparent),
+        color-mix(in srgb, var(--meter-color) 32%, transparent)
+      );
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--meter-color) 72%, white 10%),
+      inset 0 -6px 10px color-mix(in srgb, var(--meter-color) 10%, transparent);
+    transition: width 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .fill::before {
+    position: absolute;
+    top: 1px;
+    right: 2px;
+    left: 2px;
+    height: 1px;
+    background: rgb(255 255 255 / 12%);
+    content: "";
+  }
+
+  .particles {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    clip-path: inset(0 calc(100% - var(--meter-fill)) 0 0 round var(--meter-inner-radius));
+    pointer-events: none;
+    transition: clip-path 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .particle {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--meter-color) 48%, white 52%);
+    box-shadow:
+      0 0 3px color-mix(in srgb, var(--meter-color) 80%, transparent),
+      0 0 7px color-mix(in srgb, var(--meter-color) 30%, transparent);
+    opacity: 0;
+    animation: twinkle var(--duration) ease-in-out infinite;
+    animation-delay: var(--delay);
+  }
+
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 0.08;
+      transform: translateY(0) scale(0.75);
+    }
+    50% {
+      opacity: var(--peak);
+      transform: translateY(-1px) scale(1.15);
+    }
+  }
+
+  .edge {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    left: calc(var(--meter-fill) - 1.5px);
+    width: 1.6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--meter-color) 45%, white 55%);
+    box-shadow:
+      0 0 4px color-mix(in srgb, var(--meter-color) 80%, transparent),
+      0 0 10px color-mix(in srgb, var(--meter-color) 38%, transparent);
+    transition: left 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+</style>

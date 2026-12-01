@@ -1,5 +1,5 @@
 use crate::desktop::shell::open_config_folder;
-use crate::desktop::window::toggle_main;
+use crate::desktop::window::{show_main, toggle_main};
 use crate::service::QuotaService;
 use crate::state::TauriEventSink;
 use std::sync::Arc;
@@ -9,10 +9,11 @@ use tauri::menu::{MenuBuilder, MenuEvent};
 #[cfg(target_os = "windows")]
 use tauri::tray::{MouseButton, MouseButtonState};
 use tauri::tray::{TrayIcon, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 const MENU_TOGGLE: &str = "tray.toggle";
 const MENU_REFRESH: &str = "tray.refresh";
+const MENU_SETTINGS: &str = "tray.settings";
 const MENU_OPEN_CONFIG: &str = "tray.open-config";
 const MENU_QUIT: &str = "tray.quit";
 
@@ -20,6 +21,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let menu = MenuBuilder::new(app)
         .text(MENU_TOGGLE, "显示/隐藏")
         .text(MENU_REFRESH, "立即刷新")
+        .text(MENU_SETTINGS, "设置")
         .text(MENU_OPEN_CONFIG, "打开配置目录")
         .separator()
         .text(MENU_QUIT, "退出")
@@ -56,6 +58,10 @@ fn handle_menu_event(app: &AppHandle, event: MenuEvent) {
         MENU_REFRESH => {
             let service = app.state::<Arc<QuotaService>>().inner().clone();
             service.refresh(Arc::new(TauriEventSink::new(app.clone())));
+        }
+        MENU_SETTINGS => {
+            show_main(app);
+            let _ = app.emit("app://open-settings", ());
         }
         MENU_OPEN_CONFIG => {
             if let Err(error) = open_config_folder(app) {

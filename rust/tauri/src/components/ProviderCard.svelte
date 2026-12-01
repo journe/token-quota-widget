@@ -2,7 +2,7 @@
   import { Button, Card, Icon, LinearProgress, Menu, MenuItem } from "m3-svelte";
   import iconDelete from "@ktibow/iconset-material-symbols/delete-rounded";
   import iconDown from "@ktibow/iconset-material-symbols/arrow-downward-rounded";
-  import iconDrag from "@ktibow/iconset-material-symbols/drag-handle-rounded";
+  import iconDrag from "@ktibow/iconset-material-symbols/drag-indicator";
   import iconEdit from "@ktibow/iconset-material-symbols/edit-rounded";
   import iconMore from "@ktibow/iconset-material-symbols/more-vert";
   import iconUp from "@ktibow/iconset-material-symbols/arrow-upward-rounded";
@@ -15,15 +15,11 @@
     total: number;
     editable: boolean;
     dragging: boolean;
-    dragOver: boolean;
     onEdit: () => void;
     onDelete: () => void;
     onMoveUp: () => void;
     onMoveDown: () => void;
-    onDragStart: (index: number, event: DragEvent) => void;
-    onDragOver: (index: number, event: DragEvent) => void;
-    onDrop: (index: number) => void;
-    onDragEnd: () => void;
+    onDragStart: (event: PointerEvent) => void;
   }
 
   let {
@@ -32,15 +28,11 @@
     total,
     editable,
     dragging,
-    dragOver,
     onEdit,
     onDelete,
     onMoveUp,
     onMoveDown,
     onDragStart,
-    onDragOver,
-    onDrop,
-    onDragEnd,
   }: Props = $props();
 
   let menuOpen = $state(false);
@@ -50,6 +42,12 @@
     card.remainingPercent === null
       ? null
       : Math.min(1, Math.max(0, card.remainingPercent)),
+  );
+
+  const quotaWindows = $derived(
+    card.quotaWindowRows.filter(
+      (row) => !row.label.toLowerCase().includes("mcp"),
+    ),
   );
 
   function handleWindowClick(event: MouseEvent) {
@@ -68,17 +66,8 @@
 
 <div
   class="card-shell status-{card.status}"
-  role="listitem"
   class:dragging
-  class:dragOver
-  draggable="true"
-  ondragstart={(event) => onDragStart(index, event)}
-  ondragover={(event) => onDragOver(index, event)}
-  ondrop={(event) => {
-    event.preventDefault();
-    onDrop(index);
-  }}
-  ondragend={onDragEnd}
+  aria-hidden={dragging}
 >
   <Card variant="filled">
     <div class="top">
@@ -89,9 +78,15 @@
       </div>
       <span class="badge">{card.badge}</span>
       {#if total > 1}
-        <span class="grip" title="拖动排序" aria-hidden="true">
-          <Icon icon={iconDrag} size={16} />
-        </span>
+        <button
+          type="button"
+          class="grip"
+          title="按住并拖动排序"
+          aria-label="按住并拖动排序"
+          onpointerdown={onDragStart}
+        >
+          <Icon icon={iconDrag} size={18} />
+        </button>
       {/if}
       <div class="menu-wrap" bind:this={menuWrap}>
         <Button
@@ -134,17 +129,19 @@
       </div>
     </div>
 
-    <div class="amount" class:error={card.status === "error"}>{card.amount}</div>
-    <div class="updated">{card.updated}</div>
+    {#if quotaWindows.length === 0}
+      <div class="amount" class:error={card.status === "error"}>{card.amount}</div>
+    {/if}
+    <div class="updated" class:standalone={quotaWindows.length > 0}>{card.updated}</div>
 
-    {#if percent !== null}
+    {#if percent !== null && quotaWindows.length === 0}
       <div class="progress">
         <LinearProgress percent={percent * 100} height={4} title="剩余额度" />
       </div>
     {/if}
 
-    {#if card.quotaWindowRows.length > 0 || card.usageRows.length > 0}
-      <QuotaRows quotaWindowRows={card.quotaWindowRows} usageRows={card.usageRows} />
+    {#if quotaWindows.length > 0 || card.usageRows.length > 0}
+      <QuotaRows quotaWindowRows={quotaWindows} usageRows={card.usageRows} />
     {/if}
   </Card>
 </div>
@@ -152,17 +149,11 @@
 <style>
   .card-shell {
     border-radius: var(--m3-shape-medium);
-    transition:
-      opacity var(--m3-easing-fast),
-      box-shadow var(--m3-easing-fast);
   }
 
   .card-shell.dragging {
-    opacity: 0.55;
-  }
-
-  .card-shell.dragOver {
-    box-shadow: 0 0 0 2px var(--m3c-primary);
+    visibility: hidden;
+    pointer-events: none;
   }
 
   .top {
@@ -242,12 +233,36 @@
   }
 
   .grip {
-    display: flex;
+    display: grid;
+    width: 26px;
+    height: 26px;
     flex: none;
-    align-items: center;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--m3-shape-full);
+    background: transparent;
     color: var(--m3c-on-surface-variant);
     cursor: grab;
+    touch-action: none;
     user-select: none;
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .grip:hover {
+    background: var(--m3c-surface-container-highest);
+    color: var(--m3c-on-surface);
+  }
+
+  .grip:active {
+    cursor: grabbing;
+  }
+
+  .grip:focus-visible {
+    outline: 2px solid var(--m3c-primary);
+    outline-offset: 1px;
   }
 
   .menu-wrap {
@@ -279,6 +294,10 @@
     @apply --m3-label-small;
     margin-top: 2px;
     color: var(--m3c-on-surface-variant);
+  }
+
+  .updated.standalone {
+    margin-top: 8px;
   }
 
   .progress {
