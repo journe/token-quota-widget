@@ -2,13 +2,14 @@
   import type { UnlistenFn } from "@tauri-apps/api/event";
   import { onMount } from "svelte";
   import { flip } from "svelte/animate";
+  import AddProviderDialog from "./components/vendor-config/AddProviderDialog.svelte";
   import DeleteDialog from "./components/DeleteDialog.svelte";
-  import EditorDialog from "./components/EditorDialog.svelte";
+  import EditProviderDialog from "./components/vendor-config/EditProviderDialog.svelte";
   import EmptyState from "./components/EmptyState.svelte";
   import Header from "./components/Header.svelte";
   import ProviderCard from "./components/ProviderCard.svelte";
   import SettingsDialog from "./components/SettingsDialog.svelte";
-  import { createCardDrag, DRAG_FLIP_MS } from "./lib/card-drag.svelte";
+  import { createCardDrag, DRAG_FLIP_MS } from "./lib/card-drag/controller.svelte";
   import { events } from "./lib/events";
   import { smoothWheel } from "./lib/smooth-wheel";
   import { createViewState } from "./lib/view.svelte";
@@ -16,7 +17,8 @@
 
   const app = createViewState();
   const drag = createCardDrag((from, to) => app.reorderProvider(from, to));
-  let editor = $state<{ provider: ProviderView | null } | null>(null);
+  let adding = $state(false);
+  let editing = $state<ProviderView | null>(null);
   let deleting = $state<ProviderView | null>(null);
   let listEl = $state<HTMLDivElement>();
   let settingsOpen = $state(false);
@@ -50,19 +52,21 @@
   }
 
   function openAdd() {
-    editor = { provider: null };
+    editing = null;
+    adding = true;
   }
 
   function openEdit(provider: ProviderView) {
-    editor = { provider };
+    adding = false;
+    editing = provider;
   }
 
-  async function saveEditor(draft: ProviderDraft) {
-    if (editor?.provider) {
-      await app.updateProvider(draft);
-    } else {
-      await app.addProvider(draft);
-    }
+  async function saveAdded(draft: ProviderDraft) {
+    await app.addProvider(draft);
+  }
+
+  async function saveEdited(draft: ProviderDraft) {
+    await app.updateProvider(draft);
   }
 
   async function confirmDelete() {
@@ -183,12 +187,21 @@
   </footer>
 </div>
 
-{#if editor}
-  <EditorDialog
-    provider={editor.provider}
+{#if adding}
+  <AddProviderDialog
+    providers={app.view?.providers ?? []}
     templates={app.templates}
-    onCancel={() => (editor = null)}
-    onSave={saveEditor}
+    onCancel={() => (adding = false)}
+    onSave={saveAdded}
+  />
+{/if}
+
+{#if editing}
+  <EditProviderDialog
+    provider={editing}
+    templates={app.templates}
+    onCancel={() => (editing = null)}
+    onSave={saveEdited}
   />
 {/if}
 

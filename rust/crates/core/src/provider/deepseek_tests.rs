@@ -63,11 +63,20 @@ fn balance_body() -> &'static str {
 }
 
 #[test]
-fn handles_only_the_deepseek_balance_template() {
+fn handles_deepseek_after_base_url_changes() {
     assert!(handles(&config()));
+    assert!(handles(&ProviderConfig {
+        base_url: "https://proxy.example.com".into(),
+        ..config()
+    }));
     assert!(!handles(&ProviderConfig {
-        base_url: "https://example.com".into(),
-        user_token: USER_TOKEN.into(),
+        base_url: "https://proxy.example.com".into(),
+        endpoint: "/v1/quota".into(),
+        user_token: String::new(),
+        mapping: crate::config::CustomJsonMapping {
+            remaining_path: Some("data.remaining".into()),
+            ..Default::default()
+        },
         ..config()
     }));
 }

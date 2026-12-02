@@ -6,6 +6,7 @@
   interface Props {
     template: Template;
     editing: boolean;
+    showBaseUrl?: boolean;
     busy: boolean;
     name: string;
     apiKey: string;
@@ -21,6 +22,7 @@
   let {
     template,
     editing,
+    showBaseUrl = false,
     busy,
     name = $bindable(),
     apiKey = $bindable(),
@@ -69,6 +71,13 @@
     />
   {/if}
 
+  {#if showBaseUrl && !isCustom}
+    <div class="field">
+      <TextField label="Base URL" bind:value={baseUrl} disabled={busy} enter={onEnter} />
+      <small>可修改此供应商的请求根地址</small>
+    </div>
+  {/if}
+
   {#if isCustom}
     <div class="field">
       <TextField label="Base URL" bind:value={baseUrl} disabled={busy} enter={onEnter} />
@@ -86,11 +95,6 @@
         enter={onEnter}
       />
       <small>例如 data.balance</small>
-    </div>
-  {:else}
-    <div class="endpoint">
-      <span>请求地址</span>
-      <code>{template.baseUrl}{template.endpoint}</code>
     </div>
   {/if}
 </div>
@@ -119,24 +123,4 @@
     color: var(--m3c-on-surface-variant);
   }
 
-  .endpoint {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 8px 10px;
-    border-radius: var(--m3-shape-small);
-    background: color-mix(in srgb, var(--m3c-surface-container-high) 72%, transparent);
-  }
-
-  .endpoint span {
-    @apply --m3-label-small;
-    color: var(--m3c-on-surface-variant);
-  }
-
-  .endpoint code {
-    @apply --m3-body-small;
-    color: var(--m3c-on-surface);
-    font-family: var(--m3-font-mono);
-    overflow-wrap: anywhere;
-  }
 </style>

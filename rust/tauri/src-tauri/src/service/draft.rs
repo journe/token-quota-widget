@@ -77,8 +77,8 @@ fn is_deepseek_draft(draft: &ProviderDraftDto, existing: Option<&ProviderConfig>
         return false;
     }
     let base_url = draft.base_url.trim().trim_end_matches('/');
-    if !base_url.is_empty() {
-        return base_url.eq_ignore_ascii_case(DEEP_SEEK_BASE_URL);
+    if !base_url.is_empty() && base_url.eq_ignore_ascii_case(DEEP_SEEK_BASE_URL) {
+        return true;
     }
     existing.is_some_and(ProviderConfig::is_deepseek)
 }

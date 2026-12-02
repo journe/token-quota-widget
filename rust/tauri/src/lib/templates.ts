@@ -24,14 +24,15 @@ export function detectTemplate(
 }
 
 function matchesPreset(provider: ProviderView, template: Template): boolean {
-  if (provider.type !== template.type || provider.baseUrl !== template.baseUrl) {
+  if (provider.type !== template.type) {
     return false;
   }
   if (template.key !== "DeepSeek") {
     return true;
   }
   return (
-    provider.endpoint === template.endpoint &&
-    provider.mapping.remainingPath === template.mapping.remainingPath
+    provider.hasUserToken ||
+    (provider.endpoint === template.endpoint &&
+      provider.mapping.remainingPath === template.mapping.remainingPath)
   );
 }

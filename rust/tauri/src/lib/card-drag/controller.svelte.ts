@@ -1,4 +1,16 @@
-import { tick } from "svelte";
+import {
+  animateGhost,
+  createDragGhost,
+  removeGhost,
+  translateGhost,
+} from "./ghost";
+import {
+  findCard,
+  layoutOffset,
+  measureDragRects,
+  rowMajorInsertIndex,
+  type DragRect,
+} from "./geometry";
 
 export const DRAG_FLIP_MS = 180;
 
@@ -12,11 +24,13 @@ interface ActiveDrag {
   toIndex: number;
   list: HTMLElement;
   ids: string[];
-  centers: Map<string, number>;
+  rects: Map<string, DragRect>;
   startX: number;
   startY: number;
-  lastY: number;
+  startLeft: number;
   startTop: number;
+  lastX: number;
+  lastY: number;
   activated: boolean;
 }
 
@@ -29,12 +43,6 @@ export function createCardDrag(onDrop: DropHandler) {
   let ghost: HTMLElement | null = null;
   let dropTimer: number | null = null;
   let wakeSleep: (() => void) | null = null;
-
-  function findCard(list: HTMLElement, id: string): HTMLElement | null {
-    return list.querySelector<HTMLElement>(
-      `[data-provider-id="${CSS.escape(id)}"]`,
-    );
-  }
 
   function begin(event: PointerEvent, id: string, list: HTMLElement) {
     if (drag || event.button !== 0) {
@@ -59,14 +67,6 @@ export function createCardDrag(onDrop: DropHandler) {
         // 指针捕获不可用时仍依赖 window 监听完成拖拽。
       }
     }
-    const listRect = list.getBoundingClientRect();
-    const centers = new Map<string, number>();
-    for (const cardId of ids) {
-      const element = findCard(list, cardId);
-      if (!element) continue;
-      const rect = element.getBoundingClientRect();
-      centers.set(cardId, rect.top + rect.height / 2 - listRect.top);
-    }
     const rect = source.getBoundingClientRect();
 
     drag = {
@@ -76,11 +76,13 @@ export function createCardDrag(onDrop: DropHandler) {
       toIndex: ids.indexOf(id),
       list,
       ids,
-      centers,
+      rects: measureDragRects(list, ids),
       startX: event.clientX,
       startY: event.clientY,
-      lastY: event.clientY,
+      startLeft: rect.left,
       startTop: rect.top,
+      lastX: event.clientX,
+      lastY: event.clientY,
       activated: false,
     };
     window.addEventListener("pointermove", handleMove, { passive: false });
@@ -107,6 +109,7 @@ export function createCardDrag(onDrop: DropHandler) {
     }
 
     event.preventDefault();
+    state.lastX = event.clientX;
     state.lastY = event.clientY;
     moveGhost(state);
     updatePreview(state);
@@ -117,27 +120,7 @@ export function createCardDrag(onDrop: DropHandler) {
     if (!source) {
       return;
     }
-    const rect = source.getBoundingClientRect();
-    const clone = source.cloneNode(true) as HTMLElement;
-    clone.classList.remove("dragging");
-    clone.removeAttribute("id");
-    clone.setAttribute("aria-hidden", "true");
-    clone.setAttribute("inert", "");
-    clone.classList.add("card-drag-ghost");
-    Object.assign(clone.style, {
-      position: "fixed",
-      left: `${rect.left}px`,
-      top: `${rect.top}px`,
-      width: `${rect.width}px`,
-      height: `${rect.height}px`,
-      margin: "0",
-      zIndex: "1000",
-      pointerEvents: "none",
-      transformOrigin: "center top",
-      willChange: "transform",
-      boxShadow: "0 20px 44px rgba(0, 0, 0, 0.5)",
-      transition: "box-shadow 160ms ease",
-    });
+    const clone = createDragGhost(source);
     document.body.appendChild(clone);
 
     state.activated = true;
@@ -150,17 +133,17 @@ export function createCardDrag(onDrop: DropHandler) {
 
   function moveGhost(state: ActiveDrag) {
     if (!ghost) return;
-    const offset = state.lastY - state.startY;
-    ghost.style.transform = `translate3d(0, ${offset}px, 0) scale(1.015)`;
+    const x = state.lastX - state.startX;
+    const y = state.lastY - state.startY;
+    translateGhost(ghost, x, y, 1.015);
   }
 
   function updatePreview(state: ActiveDrag) {
-    const listRect = state.list.getBoundingClientRect();
-    const pointerY = state.lastY - listRect.top;
+    const target = rowMajorInsertIndex(state.ids, state.id, state.rects, {
+      x: state.lastX,
+      y: state.lastY,
+    });
     const without = state.ids.filter((id) => id !== state.id);
-    const target = without.filter(
-      (id) => (state.centers.get(id) ?? 0) < pointerY,
-    ).length;
     const next = without.slice();
     next.splice(target, 0, state.id);
     state.toIndex = target;
@@ -179,6 +162,7 @@ export function createCardDrag(onDrop: DropHandler) {
       drag = null;
       return;
     }
+    state.lastX = event.clientX;
     state.lastY = event.clientY;
     updatePreview(state);
     void settle(state);
@@ -205,25 +189,13 @@ export function createCardDrag(onDrop: DropHandler) {
   function animateGhostToSlot(state: ActiveDrag) {
     if (!ghost) return;
     const slot = findCard(state.list, state.id);
-    const listTop = state.list.getBoundingClientRect().top;
+    const listRect = state.list.getBoundingClientRect();
     const offset = slot
-      ? listTop + layoutTop(slot, state.list) - state.startTop
-      : 0;
-    ghost.style.transition =
-      `transform ${DRAG_FLIP_MS}ms cubic-bezier(0.2, 0, 0, 1), ` +
-      `box-shadow ${DRAG_FLIP_MS}ms ease`;
-    ghost.style.transform = `translate3d(0, ${offset}px, 0) scale(1)`;
-    ghost.style.boxShadow = "0 6px 16px rgba(0, 0, 0, 0.28)";
-  }
-
-  function layoutTop(element: HTMLElement, list: HTMLElement): number {
-    if (element.offsetParent === list) {
-      return element.offsetTop;
-    }
-    if (element.offsetParent === list.offsetParent) {
-      return element.offsetTop - list.offsetTop;
-    }
-    return element.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      ? layoutOffset(slot, state.list)
+      : { left: 0, top: 0 };
+    const x = listRect.left + offset.left - state.startLeft;
+    const y = listRect.top + offset.top - state.startTop;
+    animateGhost(ghost, x, y, DRAG_FLIP_MS);
   }
 
   function handleCancel(event: PointerEvent) {
@@ -255,11 +227,7 @@ export function createCardDrag(onDrop: DropHandler) {
     }
     previewIds = [...state.ids];
     if (ghost) {
-      ghost.style.transition =
-        `transform ${DRAG_FLIP_MS}ms cubic-bezier(0.2, 0, 0, 1), ` +
-        `box-shadow ${DRAG_FLIP_MS}ms ease`;
-      ghost.style.transform = "translate3d(0, 0, 0) scale(1)";
-      ghost.style.boxShadow = "0 6px 16px rgba(0, 0, 0, 0.28)";
+      animateGhost(ghost, 0, 0, DRAG_FLIP_MS);
     }
     await sleep(DROP_MS);
     if (drag === state) {
@@ -301,7 +269,7 @@ export function createCardDrag(onDrop: DropHandler) {
     previewIds = [];
     document.body.classList.remove("card-dragging");
     if (clone) {
-      void tick().then(() => clone.remove());
+      removeGhost(clone);
     }
   }
 

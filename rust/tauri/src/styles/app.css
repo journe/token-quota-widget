@@ -47,11 +47,16 @@ input {
 }
 
 .content::-webkit-scrollbar-thumb {
-  background: var(--m3c-outline-variant);
+  background: transparent;
   border-radius: var(--m3-shape-full);
 }
 
-.content::-webkit-scrollbar-thumb:hover {
+.content:hover::-webkit-scrollbar-thumb,
+.content:focus-within::-webkit-scrollbar-thumb {
+  background: var(--m3c-outline-variant);
+}
+
+.content:hover::-webkit-scrollbar-thumb:hover {
   background: var(--m3c-outline);
 }
 
@@ -62,9 +67,18 @@ input {
 }
 
 .card-list {
+  --card-min-width: 320px;
+  --card-max-width: 420px;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 8px;
+}
+
+.card-slot {
+  flex: 1 1 var(--card-min-width);
+  min-width: 0;
+  max-width: var(--card-max-width);
 }
 
 .notice {

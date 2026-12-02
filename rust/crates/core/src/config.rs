@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 pub const MIN_REFRESH_MINUTES: i64 = 1;
 pub const MAX_REFRESH_MINUTES: i64 = 60;
 pub const DEEP_SEEK_BASE_URL: &str = "https://api.deepseek.com";
+const DEEP_SEEK_ENDPOINT: &str = "/user/balance";
+const DEEP_SEEK_REMAINING_PATH: &str = "balance_infos.0.total_balance";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]
@@ -72,12 +74,14 @@ impl ProviderConfig {
     }
 
     pub fn is_deepseek(&self) -> bool {
-        self.provider_type == "custom-json"
-            && self
-                .base_url
-                .trim()
-                .trim_end_matches('/')
-                .eq_ignore_ascii_case(DEEP_SEEK_BASE_URL)
+        if self.provider_type != "custom-json" {
+            return false;
+        }
+        let normalized_base = self.base_url.trim().trim_end_matches('/');
+        let is_official_base = normalized_base.eq_ignore_ascii_case(DEEP_SEEK_BASE_URL);
+        let is_balance_template = self.endpoint.trim().trim_end_matches('/') == DEEP_SEEK_ENDPOINT
+            && self.mapping.remaining_path.as_deref() == Some(DEEP_SEEK_REMAINING_PATH);
+        is_official_base || is_balance_template || !self.user_token.trim().is_empty()
     }
 
     pub fn is_complete_for_type(&self) -> bool {

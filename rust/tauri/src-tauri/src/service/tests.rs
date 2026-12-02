@@ -141,6 +141,19 @@ fn deepseek_requires_api_key_or_user_token() {
 }
 
 #[test]
+fn deepseek_token_only_edit_allows_changed_base_url() {
+    let existing = resolve_draft(&deepseek_draft(None, Some("platform-token")), None)
+        .expect("Token-only DeepSeek 应可创建");
+    let mut input = deepseek_draft(None, None);
+    input.base_url = "https://proxy.example.com".into();
+
+    let provider = resolve_draft(&input, Some(&existing)).expect("修改 Base URL 后应可保存");
+
+    assert_eq!(provider.base_url, "https://proxy.example.com");
+    assert_eq!(provider.user_token, "platform-token");
+}
+
+#[test]
 fn validate_interval_rejects_out_of_range() {
     assert_eq!(
         validate_refresh_interval(0).unwrap_err(),

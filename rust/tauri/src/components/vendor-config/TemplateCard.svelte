@@ -10,10 +10,12 @@
     template: Template;
     visual: TemplateVisual;
     expanded: boolean;
+    compact: boolean;
     selected: boolean;
     badge: string;
     tone: "configured" | "recommended" | "available";
     disabled: boolean;
+    collapsible?: boolean;
     ontoggle: () => void;
     children: Snippet;
   }
@@ -22,10 +24,12 @@
     template,
     visual,
     expanded,
+    compact,
     selected,
     badge,
     tone,
     disabled,
+    collapsible = true,
     ontoggle,
     children,
   }: Props = $props();
@@ -33,23 +37,11 @@
   const panelId = $derived(`template-panel-${template.key}`);
 </script>
 
-<div
-  class="card"
-  class:expanded
-  class:selected
-  style={`--accent: ${visual.accent}`}
->
-  <button
-    type="button"
-    class="head"
-    aria-expanded={expanded}
-    aria-controls={panelId}
-    onclick={ontoggle}
-    {disabled}
-  >
-    <span class="icon-tile" aria-hidden="true">
-      <img src={visual.image} alt="" draggable="false" />
-    </span>
+{#snippet headContent()}
+  <span class="icon-tile" aria-hidden="true">
+    <img src={visual.image} alt="" draggable="false" />
+  </span>
+  {#if !compact}
     <span class="text">
       <strong>{template.label}</strong>
       <small>{visual.description}</small>
@@ -58,7 +50,35 @@
     <span class="chevron" aria-hidden="true">
       <Icon icon={iconExpand} size={20} />
     </span>
-  </button>
+  {/if}
+{/snippet}
+
+<div
+  class="card"
+  class:static={!collapsible}
+  class:expanded
+  class:selected
+  class:compact
+  style={`--accent: ${visual.accent}`}
+>
+  {#if collapsible}
+    <button
+      type="button"
+      class="head"
+      aria-expanded={expanded}
+      aria-controls={expanded ? panelId : undefined}
+      aria-label={compact ? `${template.label}，点击展开` : undefined}
+      title={compact ? template.label : undefined}
+      onclick={ontoggle}
+      {disabled}
+    >
+      {@render headContent()}
+    </button>
+  {:else}
+    <div class="head static">
+      {@render headContent()}
+    </div>
+  {/if}
 
   {#if expanded}
     <div class="panel" id={panelId} transition:slide={{ duration: 180 }}>
@@ -74,6 +94,7 @@
     border-radius: var(--m3-shape-large);
     background: var(--m3c-surface-container-low);
     transition:
+      border-radius 160ms ease,
       border-color 160ms ease,
       background-color 160ms ease,
       box-shadow 160ms ease;
@@ -98,6 +119,21 @@
     box-shadow: 0 4px 18px color-mix(in srgb, #000 28%, transparent);
   }
 
+  .card.compact {
+    border-radius: var(--m3-shape-medium);
+  }
+
+  .card.compact .head {
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+  }
+
+  .card.compact .icon-tile {
+    width: 38px;
+    height: 38px;
+  }
+
   .head {
     display: flex;
     align-items: flex-start;
@@ -111,6 +147,18 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
+  }
+
+  .card.static .head {
+    cursor: default;
+  }
+
+  .card.static .head:hover {
+    background: transparent;
+  }
+
+  .card.static .chevron {
+    display: none;
   }
 
   .head:hover:not(:disabled) {
@@ -147,7 +195,6 @@
     border-radius: calc(var(--m3-shape-medium) - 2px);
     object-fit: contain;
   }
-
 
   .text {
     display: flex;
