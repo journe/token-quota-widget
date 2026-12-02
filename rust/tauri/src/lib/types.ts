@@ -7,6 +7,7 @@ export interface CustomJsonMapping {
 }
 
 export type CardStatus = "success" | "loading" | "error";
+export type CardVariant = "default" | "deepseek-platform";
 
 export interface QuotaWindowRow {
   label: string;
@@ -20,20 +21,30 @@ export interface UsageRow {
   total: string;
 }
 
+export interface DailyUsage {
+  date: string;
+  input: number;
+  output: number;
+  total: number;
+  cost: number | null;
+}
+
 export interface Card {
   providerId: string;
   name: string;
   subtitle: string;
   amount: string;
+  currency: string | null;
   updated: string;
   status: CardStatus;
   warning: string | null;
   badge: string;
   remainingPercent: number | null;
-  variant: "default" | "deepseek-platform";
+  variant: CardVariant;
   usageTotalLabel: string;
   quotaWindowRows: QuotaWindowRow[];
   usageRows: UsageRow[];
+  dailyUsage: DailyUsage[];
 }
 
 export interface AppView {

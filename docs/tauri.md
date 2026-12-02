@@ -11,7 +11,7 @@
 - 启动后自动刷新，支持手动刷新与托盘“设置”中的 1–60 分钟自动刷新间隔。
 - 编辑、删除供应商；修改弹窗展示并允许修改 Base URL，API Key 留空会保留旧密钥。
 - DeepSeek（可选平台 User Token 用量）、OneToken、z.ai Coding Plan、CPA 本地用量、自定义五类模板。
-- DeepSeek 填写平台 User Token 后展示今日与近 30 天 Token、消费金额；API Key 与令牌至少填写一项，同时填写 API Key 时私有接口失败会回退并显示原因，仅填写令牌失败时显示明确错误。
+- DeepSeek 填写平台 User Token 后展示今日与近 30 天 Token、消费金额；平台卡片以 1d / 7d / 30d 切换的玻璃质感柱状图展示每日输入 / 输出 Token，并同步显示区间总 Token 与消费金额；API Key 与令牌至少填写一项，同时填写 API Key 时私有接口失败会回退并显示原因，仅填写令牌失败时显示明确错误。
 - DeepSeek 配置支持内置登录窗口自动读取平台 User Token；登录窗口为独立远程 WebView，不授予 Tauri IPC 权限。
 - 拖拽排序，以及菜单中的“上移”“下移”；排序失败会重新加载回滚。
 - 首页卡片采用自适应 Flow 布局：窄窗口保持单列，宽窗口自动换行，单卡最大宽度 420px；内容区滚动条仅在悬停或聚焦时显示。
@@ -30,6 +30,9 @@ rust/
 └── tauri/
     ├── src/
     │   ├── components/     Material 3 业务组件
+    │   │   ├── deepseek/   DeepSeek 图表与玻璃柱状图
+    │   │   └── provider-card/
+    │   │       └── bodies/ 各供应商独立卡片主体
     │   ├── lib/            状态、类型与 Tauri 调用
     │   └── styles/         M3 主题、密度与应用壳层样式
     └── src-tauri/        Tauri commands、托盘、窗口与平台配置
@@ -94,6 +97,24 @@ npm run tauri dev
 - m3-svelte 组件根节点不接受自定义 `class`。需要布局时加 wrapper；确需覆盖内部节点时使用 `:global(.m3-container)`，不要用全局标签选择器大面积覆盖。
 - `npm run check` 可能对 `@apply` 报 `Unknown at rule @apply` 静态告警，这是 svelte-check 不认识函数式 CSS 的限制。以 `npm run build` 成功、且产物中不残留 `@apply` 或 `--m3-density` 为准。
 
+### 图标与 Morphicons
+
+- 动态图标使用 `morphicons` 的 Svelte 绑定，依赖在 `rust/tauri/package.json` 中声明（当前 `^2.0.2`），`npm ci` 自动安装；静态图标继续使用 `@ktibow/iconset-material-symbols`，不引入图标字体、运行时 CDN 或额外图标包。
+- Material Symbols 提供的是 Iconify 数据，必须经 `src/lib/icons/morph.ts` 的 `toMorphIcon()` 转换为 `morphicons` 可识别的 `IconInput`，不要直接把 Iconify 对象传给 `MorphIcon`。
+- 转换后的图标在 `<script module>` 中定义为常量，避免每次渲染重新解析 SVG。
+- 使用方式：
+  ```svelte
+  <MorphIcon
+    icon={refreshing ? loadingIcon : refreshIcon}
+    size={20}
+    reducedMotion="user"
+  />
+  ```
+- `icon` 变化时自动做路径形变；`size` 使用数值，按 M3 dp 取值（WebView 中对应 CSS px），颜色继承 `currentColor`，未传 `label` 时自动设置 `aria-hidden="true"`。
+- 当前应用场景：首页刷新按钮在 `refresh-rounded` 与 `progress-activity` 间形变并旋转；供应商“更多”按钮在 `more-vert` 与 `close-rounded` 间形变。
+- 若加载图标需要持续旋转，使用组件局部 CSS 动画，并在 `prefers-reduced-motion: reduce` 下关闭；形变本身通过 `reducedMotion="user"` 遵循系统设置。
+- `morphicons` 按路径形变，优先使用单路径 Material Symbols 图标；引入多路径图标前必须验证形变后的填充与轮廓效果。
+
 ### M3 组件规范
 
 所有 `m3-svelte` 组件（按钮、Chip、Dialog、TextField 等）都必须以官方 Material 3 规范为准，不得只凭视觉感觉修改尺寸、间距、排版或状态样式。需要适配小窗口时，优先调整外层布局或使用 M3 官方 density；不得压缩关键控件的标签、文字、点击区域和状态间距。
@@ -110,16 +131,34 @@ npm run tauri dev
 使用 `TextField` 时：
 
 - 带浮动标签时不要同时传 `placeholder`。m3-svelte 当前实现会让标签与 placeholder 同时占用输入行，导致排版错误；需要提示时使用字段下方的 `small` 或 supporting text。
+- 供应商配置中的填充式输入框在 `FormField` 作用域使用 `--m3-field-filled-shape: var(--m3-shape-medium)`（12dp）；M3 默认 `extra-small`（4dp）与 16dp 卡片差异过大。该覆盖仅作用于供应商表单，不改变其他 `TextField`。
 - 表单错误和辅助说明放在字段下方，不挤占标准 56dp 控件高度。
+- 供应商配置表单统一通过 `FormField` 包装 `TextField`：必填项显示 `*`，辅助说明与输入框间距 4dp，失焦或提交后显示字段级错误。
+- 字段错误必须绑定到具体输入框，并同步设置 `aria-invalid`、`aria-describedby`；跨字段校验（例如 API Key 与 User Token 至少填一项）保留在表单级提示。
+- 密码类字段提供显示/隐藏按钮，图标按钮需有可读的 `aria-label` 和 `title`。
+- `size="s"` 的按钮视觉高度为 40dp，必须通过透明外扩命中区域补足 48dp 最小触控目标，不改变按钮视觉尺寸。
+
+- 供应商卡片的“更多”按钮按 M3 standard icon button 处理：视觉尺寸 32dp、命中区 48dp、图标使用 `on-surface-variant`；菜单打开时保持 8dp pressed 圆角和 10% 状态层。
+- 供应商卡片溢出菜单的容器圆角使用 `var(--m3-shape-medium)`（12dp），比 M3 基线菜单的 4dp 更圆，以匹配卡片圆角；菜单项状态层由容器圆角裁切。该覆盖仅作用于供应商卡片菜单。
+- 供应商卡片菜单进入使用 emphasized decelerate（180ms）自右上角缩放淡入，退出使用 emphasized accelerate（140ms）缩放淡出；退出动画结束后再卸载，`prefers-reduced-motion` 下缩短为 1ms。
 
 Dialog 等带进出场的组件：
 
 - 进入使用 Material 3 emphasized decelerate，退出使用 emphasized accelerate；关闭时先播放退出动画，再卸载组件，不能直接清空父级状态导致 DOM 立即移除。
 - 动效时长与 JS 关闭延迟必须保持一致。
+- 供应商配置弹窗的自动高度通过 `SmoothHeight` 视口组件平滑追高；卡片展开、收起、字段错误或提示出现时，不得让 Dialog 高度瞬间跳变。
 
 任何偏离上述规范的特例，都必须在本文档记录原因、影响范围和验收方式。
 
 参考：<https://m3.material.io/components/text-fields/overview>
+
+## 供应商卡片架构
+
+- `components/provider-card/ProviderCard.svelte` 只负责所有供应商共用的壳层：状态点、名称与副标题、拖拽手柄、菜单、卡片外框，以及主体组件的选择与挂载。
+- `components/provider-card/registry.ts` 是组件注册表，将 `CardVariant` 映射到 `CardVariantDefinition`。注册项提供主体组件，并可附带供应商特有的 `tag` 与 `cardStyle`，避免通用壳层继续出现供应商判断。
+- `components/provider-card/bodies/` 存放各供应商的卡片主体。`DefaultCardBody` 展示金额、更新时间、剩余额度进度、额度行与用量表；`DeepSeekPlatformBody` 在存在每日数据时展示 Token 柱状图，否则回退到默认主体。
+- 新增供应商专属 UI 时，新增主体组件并在注册表登记即可，不要在通用壳层增加 `variant` 分支。该方案组合使用注册表、策略模式与组合模式；不采用类工厂，因为这里选择的是 Svelte 组件，注册表更直接，也能获得完整的类型约束。
+- 新增 variant 时，需同步修改 `lib/types.ts` 的 `CardVariant` 与 Rust DTO 的映射，确保前后端枚举一致。
 
 ## 测试与检查
 
@@ -139,6 +178,12 @@ npm run build
 - Svelte/TypeScript 类型检查为 0 错误；`@apply` 的静态告警可接受，见上文说明。
 - CSS 产物中不残留 `@apply` 或 `--m3-density`，确认函数与 mixin 已编译。
 - Vite 前端生产构建成功。
+
+## 视觉验收
+
+- 本项目不要求编码代理进行自动视觉验收；代理不得为了像素级判断启动界面、截图或操作桌面窗口。
+- 代理完成任务后只负责自动检查（`cargo test`、`svelte-check`、构建），并在交付说明中明确提示“需人工进行视觉验收”。
+- 视觉验收由人工完成，重点包括：卡片在 360–420px 宽度下的可读性、玻璃质感柱状图、1d / 7d / 30d 切换、悬停提示、深色主题对比度，以及空数据、单日高值、长数字等极端情况下的布局。
 
 ## 配置
 

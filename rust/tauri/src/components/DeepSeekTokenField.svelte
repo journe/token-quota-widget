@@ -1,15 +1,17 @@
 <script lang="ts">
   import type { UnlistenFn } from "@tauri-apps/api/event";
   import { onDestroy, onMount } from "svelte";
-  import { Button, TextField } from "m3-svelte";
+  import { Button } from "m3-svelte";
   import { api } from "../lib/api";
   import { messageOf } from "../lib/errors";
   import { events } from "../lib/events";
+  import FormField from "./vendor-config/FormField.svelte";
 
   interface Props {
     value: string;
     disabled: boolean;
     hasSavedToken: boolean;
+    revealErrors?: boolean;
     onEnter: () => void;
     onError: (message: string) => void;
   }
@@ -18,6 +20,7 @@
     value = $bindable(),
     disabled,
     hasSavedToken,
+    revealErrors = false,
     onEnter,
     onError,
   }: Props = $props();
@@ -79,12 +82,14 @@
   }
 </script>
 
-<div class="field">
-  <TextField
+<div class="token-field">
+  <FormField
     label="平台 User Token（选填）"
     type="password"
     bind:value
     {disabled}
+    {revealErrors}
+    revealable
     enter={onEnter}
   />
   <div class="login-action">
@@ -109,20 +114,26 @@
 </div>
 
 <style>
-  .field {
+  .token-field {
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
 
-  .field :global(.m3-container) {
-    width: 100%;
-    min-width: 0;
-  }
-
   .login-action {
     display: flex;
     margin-top: 2px;
+  }
+
+  .login-action :global(.m3-container) {
+    position: relative;
+  }
+
+  .login-action :global(.m3-container)::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
   }
 
   small {

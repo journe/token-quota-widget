@@ -14,7 +14,8 @@
   "dependencies": {
     "@ktibow/iconset-material-symbols": "^0.0.1764827375",
     "@tauri-apps/api": "^2",
-    "m3-svelte": "^7.2.1"
+    "m3-svelte": "^7.2.1",
+    "morphicons": "^2.0.2"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^6",

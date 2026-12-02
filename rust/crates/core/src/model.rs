@@ -1,7 +1,7 @@
 use crate::config::ProviderConfig;
 use crate::domain::display;
 use crate::domain::model::{
-    CardVariant, QuotaLoadState, QuotaSnapshot, QuotaWindow, UsageStatistics,
+    CardVariant, DailyUsage, QuotaLoadState, QuotaSnapshot, QuotaWindow, UsageStatistics,
 };
 use chrono::{DateTime, Duration, Utc};
 use std::collections::HashMap;
@@ -42,6 +42,8 @@ pub struct ProviderCard {
     pub usage_total_label: String,
     pub quota_window_rows: Vec<QuotaWindowRow>,
     pub usage_rows: Vec<UsageRow>,
+    pub currency: Option<String>,
+    pub daily_usage: Vec<DailyUsage>,
 }
 
 impl ProviderCard {
@@ -89,6 +91,8 @@ impl ProviderCard {
                     resets_at: row.resets_at,
                 })
                 .collect(),
+            daily_usage: snapshot.daily_usage.clone(),
+            currency: snapshot.currency.clone(),
             usage_rows: display::usage_rows(snapshot)
                 .into_iter()
                 .map(|row| UsageRow {

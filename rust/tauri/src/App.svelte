@@ -7,7 +7,7 @@
   import EditProviderDialog from "./components/vendor-config/EditProviderDialog.svelte";
   import EmptyState from "./components/EmptyState.svelte";
   import Header from "./components/Header.svelte";
-  import ProviderCard from "./components/ProviderCard.svelte";
+  import ProviderCard from "./components/provider-card/ProviderCard.svelte";
   import SettingsDialog from "./components/SettingsDialog.svelte";
   import { createCardDrag, DRAG_FLIP_MS } from "./lib/card-drag/controller.svelte";
   import { events } from "./lib/events";

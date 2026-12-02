@@ -43,6 +43,15 @@ pub struct UsageStatistics {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct DailyUsage {
+    pub date: NaiveDate,
+    pub input_tokens: i64,
+    pub output_tokens: i64,
+    pub total_tokens: i64,
+    pub cost: Option<f64>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct QuotaSnapshot {
     pub provider_id: String,
     pub state: QuotaLoadState,
@@ -53,6 +62,7 @@ pub struct QuotaSnapshot {
     pub currency: Option<String>,
     pub today_usage: Option<UsageStatistics>,
     pub total_usage: Option<UsageStatistics>,
+    pub daily_usage: Vec<DailyUsage>,
     pub plan_name: Option<String>,
     pub quota_windows: Vec<QuotaWindow>,
     pub expires_at: Option<NaiveDate>,
@@ -72,6 +82,7 @@ impl QuotaSnapshot {
             currency: None,
             today_usage: None,
             total_usage: None,
+            daily_usage: Vec::new(),
             plan_name: None,
             quota_windows: Vec::new(),
             expires_at: None,

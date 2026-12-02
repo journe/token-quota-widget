@@ -295,7 +295,7 @@ todayStart <= bucket.time < end
 近 30 天消费 = 所选币种下全部桶的 cost 之和
 ```
 
-不要跨币种直接相加；不同币种金额不能合并成一个数字。
+不要跨币种直接相加；不同币种金额不能合并成一个数字。接口只返回按日分桶的 `cost`，没有单独的“累计消费金额”字段；累计消费由所选币种下全部日桶求和，并在图表中按当前选择的时间范围展示。
 
 ## 请求示例
 
@@ -390,6 +390,7 @@ interface CostData {
 ## 本项目实现位置
 
 - 私有接口请求、时间窗口、响应解析和回退逻辑：`rust/crates/core/src/provider/deepseek.rs`
+- 平台用量与每日序列聚合：`rust/crates/core/src/provider/deepseek/usage.rs`
 - 平台用量测试：`rust/crates/core/src/provider/deepseek_tests.rs`
 - 内置登录窗口与 userToken 提取：`rust/tauri/src-tauri/src/desktop/deepseek_login.rs`
 - 配置保存校验：`rust/tauri/src-tauri/src/service/draft.rs`

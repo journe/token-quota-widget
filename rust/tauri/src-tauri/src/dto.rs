@@ -24,6 +24,7 @@ pub struct CardDto {
     pub name: String,
     pub subtitle: String,
     pub amount: String,
+    pub currency: Option<String>,
     pub updated: String,
     pub status: String,
     pub warning: Option<String>,
@@ -33,6 +34,7 @@ pub struct CardDto {
     pub usage_total_label: String,
     pub quota_window_rows: Vec<QuotaWindowRowDto>,
     pub usage_rows: Vec<UsageRowDto>,
+    pub daily_usage: Vec<DailyUsageDto>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -41,6 +43,16 @@ pub struct QuotaWindowRowDto {
     pub label: String,
     pub used: String,
     pub resets_at: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DailyUsageDto {
+    pub date: String,
+    pub input: i64,
+    pub output: i64,
+    pub total: i64,
+    pub cost: Option<f64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -120,6 +132,7 @@ impl CardDto {
             name: card.name.clone(),
             subtitle: card.subtitle.clone(),
             amount: card.amount.clone(),
+            currency: card.currency.clone(),
             updated: card.updated.clone(),
             status: match card.status {
                 CardStatus::Success => "success",
@@ -144,6 +157,17 @@ impl CardDto {
                     label: row.label.clone(),
                     used: row.used.clone(),
                     resets_at: row.resets_at.clone(),
+                })
+                .collect(),
+            daily_usage: card
+                .daily_usage
+                .iter()
+                .map(|day| DailyUsageDto {
+                    date: day.date.format("%Y-%m-%d").to_string(),
+                    input: day.input_tokens,
+                    output: day.output_tokens,
+                    total: day.total_tokens,
+                    cost: day.cost,
                 })
                 .collect(),
             usage_rows: card

@@ -11,6 +11,7 @@
   } from "../../lib/types";
   import TemplateForm from "./TemplateForm.svelte";
   import TemplatePicker from "./TemplatePicker.svelte";
+  import SmoothHeight from "./SmoothHeight.svelte";
 
   interface Props {
     providers: ProviderView[];
@@ -36,6 +37,7 @@
   let mapping = $state<CustomJsonMapping>(blankMapping());
   let nameField = $state<HTMLDivElement>();
   let busy = $state(false);
+  let attempted = $state(false);
   let error = $state<string | null>(null);
 
   const providerCounts = $derived.by(() => {
@@ -66,12 +68,13 @@
           endpoint.trim() !== "" &&
           remainingPath.trim() !== "")),
   );
+
   const formWarning = $derived(
     selected === null
       ? "请选择一张模板卡片"
-      : isDeepSeek && name.trim() !== "" && !hasCredential
+      : isDeepSeek && !hasCredential
         ? "请填写 API Key 或平台 User Token"
-        : "请填写全部必填字段",
+        : "",
   );
 
   onDestroy(() => {
@@ -133,6 +136,7 @@
   }
 
   async function submit() {
+    attempted = true;
     if (!canSave || busy || !selected) {
       return;
     }
@@ -171,54 +175,57 @@
   data-closing={closing}
   onclose={onCancel}
 >
-  <div class="vendor-editor">
-    <p class="lead">选择一张模板卡片，展开后填写连接信息。</p>
+  <SmoothHeight>
+    <div class="vendor-editor">
+      <p class="lead">选择一张模板卡片，展开后填写连接信息。</p>
 
-    {#if templates.length === 0}
-      <p class="form-error">模板尚未加载，请稍后重试。</p>
-    {:else}
-      <TemplatePicker
-        {templates}
-        {selectedKey}
-        {expandedKey}
-        configuredKey=""
-        {providerCounts}
-        adding={true}
-        disabled={busy}
-        ontoggle={toggleTemplate}
-      >
-        {#snippet form(template)}
-          <div class="form-body" bind:this={nameField}>
-            <TemplateForm
-              {template}
-              editing={false}
-              {busy}
-              hasSavedToken={false}
-              bind:name
-              bind:apiKey
-              bind:userToken
-              bind:baseUrl
-              bind:endpoint
-              bind:remainingPath
-              onEnter={submit}
-              onError={(message) => (error = message)}
-            />
-          </div>
-        {/snippet}
-      </TemplatePicker>
-    {/if}
+      {#if templates.length === 0}
+        <p class="form-error">模板尚未加载，请稍后重试。</p>
+      {:else}
+        <TemplatePicker
+          {templates}
+          {selectedKey}
+          {expandedKey}
+          configuredKey=""
+          {providerCounts}
+          adding={true}
+          disabled={busy}
+          ontoggle={toggleTemplate}
+        >
+          {#snippet form(template)}
+            <div class="form-body" bind:this={nameField}>
+              <TemplateForm
+                {template}
+                editing={false}
+                {busy}
+                hasSavedToken={false}
+                revealErrors={attempted}
+                bind:name
+                bind:apiKey
+                bind:userToken
+                bind:baseUrl
+                bind:endpoint
+                bind:remainingPath
+                onEnter={submit}
+                onError={(message) => (error = message)}
+              />
+            </div>
+          {/snippet}
+        </TemplatePicker>
+      {/if}
 
-    {#if !canSave && templates.length > 0}
-      <p class="form-warning">{formWarning}</p>
-    {/if}
-    {#if error}
-      <p class="form-error" role="alert">{error}</p>
-    {/if}
-  </div>
+      {#if attempted && formWarning !== "" && templates.length > 0}
+        <p class="form-warning">{formWarning}</p>
+      {/if}
+      {#if error}
+        <p class="form-error" role="alert">{error}</p>
+      {/if}
+    </div>
+  </SmoothHeight>
 
   {#snippet buttons()}
     <Button variant="text" onclick={() => requestClose()} disabled={busy}>取消</Button>
-    <Button variant="filled" onclick={submit} disabled={!canSave || busy}>
+    <Button variant="filled" onclick={submit} disabled={busy}>
       {busy ? "保存中…" : "保存"}
     </Button>
   {/snippet}
@@ -269,6 +276,17 @@
 
   :global(dialog:has(.vendor-editor) .content)::-webkit-scrollbar {
     width: 6px;
+  }
+
+  :global(dialog:has(.vendor-editor) .buttons .m3-container) {
+    position: relative;
+  }
+
+  :global(dialog:has(.vendor-editor) .buttons .m3-container)::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
   }
 
   :global(dialog:has(.vendor-editor) .content)::-webkit-scrollbar-thumb {

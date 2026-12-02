@@ -110,6 +110,21 @@ fn aggregates_today_and_last_30_days_from_platform_series() {
     assert_eq!(period.actual_cost, Some(1.62));
     assert_eq!(snapshot.used_amount, Some(1925.0));
 
+    let daily = &snapshot.daily_usage;
+    assert_eq!(daily.len(), 30);
+    let today_entry = daily.last().expect("应有今日数据");
+    assert_eq!(today_entry.input_tokens, 150);
+    assert_eq!(today_entry.output_tokens, 25);
+    assert_eq!(today_entry.total_tokens, 175);
+    assert_eq!(today_entry.cost, Some(0.12));
+    let yesterday_entry = &daily[daily.len() - 2];
+    assert_eq!(yesterday_entry.input_tokens, 1500);
+    assert_eq!(yesterday_entry.output_tokens, 250);
+    assert_eq!(yesterday_entry.total_tokens, 1750);
+    assert_eq!(yesterday_entry.cost, Some(1.50));
+    assert_eq!(daily[0].total_tokens, 0);
+    assert_eq!(daily[0].cost, Some(0.0));
+
     let requests = client.requests();
     let platform: Vec<_> = requests
         .iter()

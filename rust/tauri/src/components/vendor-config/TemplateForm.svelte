@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { TextField } from "m3-svelte";
   import DeepSeekTokenField from "../DeepSeekTokenField.svelte";
   import type { Template } from "../../lib/types";
+  import FormField from "./FormField.svelte";
 
   interface Props {
     template: Template;
@@ -15,6 +15,7 @@
     endpoint: string;
     remainingPath: string;
     hasSavedToken: boolean;
+    revealErrors?: boolean;
     onEnter: () => void;
     onError: (message: string) => void;
   }
@@ -31,71 +32,97 @@
     endpoint = $bindable(),
     remainingPath = $bindable(),
     hasSavedToken,
+    revealErrors = false,
     onEnter,
     onError,
   }: Props = $props();
 
   const isCustom = $derived(template.key === "Custom");
   const isDeepSeek = $derived(template.key === "DeepSeek");
+  const nameInvalid = $derived(name.trim() === "");
+  const apiKeyInvalid = $derived(!editing && !isDeepSeek && apiKey.trim() === "");
+  const baseUrlVisible = $derived(isCustom || showBaseUrl);
+  const baseUrlInvalid = $derived(baseUrlVisible && baseUrl.trim() === "");
+  const endpointInvalid = $derived(isCustom && endpoint.trim() === "");
+  const remainingPathInvalid = $derived(
+    isCustom && remainingPath.trim() === "",
+  );
 </script>
 
 <div class="fields">
-  <div class="field">
-    <TextField
-      label="供应商名称"
-      bind:value={name}
-      disabled={busy}
-      required
-      enter={onEnter}
-    />
-  </div>
+  <FormField
+    label="供应商名称"
+    bind:value={name}
+    disabled={busy}
+    required
+    invalid={nameInvalid}
+    errorText="请填写供应商名称"
+    {revealErrors}
+    enter={onEnter}
+  />
 
-  <div class="field">
-    <TextField
-      label="API Key"
-      type="password"
-      bind:value={apiKey}
-      disabled={busy}
-      enter={onEnter}
-    />
-    <small>{editing ? "留空表示保持原密钥" : "密钥只保存在本机配置文件中"}</small>
-  </div>
+  <FormField
+    label="API Key"
+    type="password"
+    bind:value={apiKey}
+    disabled={busy}
+    required={!editing && !isDeepSeek}
+    invalid={apiKeyInvalid}
+    errorText="请填写 API Key"
+    helper={editing ? "留空表示保持原密钥" : "密钥只保存在本机配置文件中"}
+    {revealErrors}
+    revealable
+    enter={onEnter}
+  />
 
   {#if isDeepSeek}
     <DeepSeekTokenField
       bind:value={userToken}
       disabled={busy}
       {hasSavedToken}
+      {revealErrors}
       onEnter={onEnter}
       onError={onError}
     />
   {/if}
 
-  {#if showBaseUrl && !isCustom}
-    <div class="field">
-      <TextField label="Base URL" bind:value={baseUrl} disabled={busy} enter={onEnter} />
-      <small>可修改此供应商的请求根地址</small>
-    </div>
+  {#if baseUrlVisible}
+    <FormField
+      label="Base URL"
+      bind:value={baseUrl}
+      disabled={busy}
+      required
+      invalid={baseUrlInvalid}
+      errorText="请填写 Base URL"
+      helper={isCustom ? "例如 https://api.example.com" : "可修改此供应商的请求根地址"}
+      {revealErrors}
+      enter={onEnter}
+    />
   {/if}
 
   {#if isCustom}
-    <div class="field">
-      <TextField label="Base URL" bind:value={baseUrl} disabled={busy} enter={onEnter} />
-      <small>例如 https://api.example.com</small>
-    </div>
-    <div class="field">
-      <TextField label="接口路径" bind:value={endpoint} disabled={busy} enter={onEnter} />
-      <small>例如 /v1/balance</small>
-    </div>
-    <div class="field">
-      <TextField
-        label="剩余额度字段路径"
-        bind:value={remainingPath}
-        disabled={busy}
-        enter={onEnter}
-      />
-      <small>例如 data.balance</small>
-    </div>
+    <FormField
+      label="接口路径"
+      bind:value={endpoint}
+      disabled={busy}
+      required
+      invalid={endpointInvalid}
+      errorText="请填写接口路径"
+      helper="例如 /v1/balance"
+      {revealErrors}
+      enter={onEnter}
+    />
+    <FormField
+      label="剩余额度字段路径"
+      bind:value={remainingPath}
+      disabled={busy}
+      required
+      invalid={remainingPathInvalid}
+      errorText="请填写剩余额度字段路径"
+      helper="例如 data.balance"
+      {revealErrors}
+      enter={onEnter}
+    />
   {/if}
 </div>
 
@@ -105,22 +132,4 @@
     flex-direction: column;
     gap: 10px;
   }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-
-  .field :global(.m3-container) {
-    width: 100%;
-    min-width: 0;
-  }
-
-  small {
-    @apply --m3-body-small;
-    color: var(--m3c-on-surface-variant);
-  }
-
 </style>

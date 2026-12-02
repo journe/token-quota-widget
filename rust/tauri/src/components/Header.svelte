@@ -1,8 +1,17 @@
+<script module lang="ts">
+  import { MorphIcon } from "morphicons/svelte";
+  import iconLoading from "@ktibow/iconset-material-symbols/progress-activity";
+  import iconRefresh from "@ktibow/iconset-material-symbols/refresh-rounded";
+  import { toMorphIcon } from "../lib/icons/morph";
+
+  const refreshIcon = toMorphIcon(iconRefresh);
+  const loadingIcon = toMorphIcon(iconLoading);
+</script>
+
 <script lang="ts">
   import { Button, Icon } from "m3-svelte";
   import iconAdd from "@ktibow/iconset-material-symbols/add-rounded";
   import iconFolder from "@ktibow/iconset-material-symbols/folder-open-rounded";
-  import iconRefresh from "@ktibow/iconset-material-symbols/refresh-rounded";
 
   interface Props {
     lastUpdated: string;
@@ -42,7 +51,12 @@
       title="刷新额度"
       aria-label="刷新额度"
     >
-      <Icon icon={iconRefresh} size={20} />
+      <MorphIcon
+        icon={refreshing ? loadingIcon : refreshIcon}
+        size={20}
+        reducedMotion="user"
+        class={refreshing ? "spin" : undefined}
+      />
     </Button>
     <Button
       variant="text"
@@ -111,5 +125,22 @@
     align-items: center;
     gap: 4px;
     flex: none;
+  }
+
+  .actions :global(svg.spin) {
+    animation: spin 800ms linear infinite;
+    transform-origin: center;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .actions :global(svg.spin) {
+      animation: none;
+    }
   }
 </style>
