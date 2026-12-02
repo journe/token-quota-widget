@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from "svelte";
-  import { Button, Chip, Dialog, TextField } from "m3-svelte";
-  import DeepSeekTokenField from "./DeepSeekTokenField.svelte";
+  import { Button, Dialog } from "m3-svelte";
+  import TemplateForm from "./vendor-config/TemplateForm.svelte";
+  import TemplatePicker from "./vendor-config/TemplatePicker.svelte";
   import { messageOf } from "../lib/errors";
   import { blankMapping, detectTemplate } from "../lib/templates";
   import type {
@@ -20,17 +21,21 @@
 
   let { provider, templates, onCancel, onSave }: Props = $props();
 
-  const initial = untrack(() => ({
-    provider,
-    template: detectTemplate(provider, templates),
-  }));
+  const initial = untrack(() => {
+    const detected = detectTemplate(provider, templates);
+    const selected = provider
+      ? detected
+      : templates.find((template) => template.key === "DeepSeek") ?? detected;
+    return { provider, detected, selected };
+  });
   const editing = initial.provider !== null;
   let open = $state(true);
   const CLOSE_ANIMATION_MS = 180;
   let closing = $state(false);
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
-  let selectedKey = $state(initial.template?.key ?? "");
-  let name = $state(initial.provider?.name ?? "");
+  let selectedKey = $state(initial.selected?.key ?? "");
+  let expandedKey = $state(initial.selected?.key ?? "");
+  let name = $state(initial.provider?.name ?? initial.selected?.label ?? "");
   let apiKey = $state("");
   let userToken = $state("");
   let baseUrl = $state(initial.provider?.baseUrl ?? "");
@@ -68,25 +73,49 @@
   );
 
   onMount(() => {
-    void tick().then(() => {
-      nameField?.querySelector<HTMLInputElement>("input")?.focus();
-    });
+    void tick().then(focusName);
   });
 
   onDestroy(() => {
     if (closeTimer) clearTimeout(closeTimer);
   });
 
+  function focusName() {
+    nameField?.querySelector<HTMLInputElement>("input")?.focus();
+  }
+
   function selectTemplate(template: Template) {
+    const previousKey = selectedKey;
     selectedKey = template.key;
+    expandedKey = template.key;
+    error = null;
+
     if (template.key === "Custom") {
+      if (previousKey !== "Custom") {
+        baseUrl = "";
+        endpoint = "";
+        remainingPath = "";
+        mapping = blankMapping();
+      }
+    } else {
+      baseUrl = template.baseUrl;
+      endpoint = template.endpoint;
+      remainingPath = template.mapping.remainingPath ?? "";
+      mapping = { ...blankMapping(), ...template.mapping };
+    }
+
+    if (name.trim() === "" && template.key !== "Custom") {
+      name = template.label;
+    }
+    void tick().then(focusName);
+  }
+
+  function toggleTemplate(template: Template) {
+    if (expandedKey === template.key) {
+      expandedKey = "";
       return;
     }
-    baseUrl = template.baseUrl;
-    endpoint = template.endpoint;
-    remainingPath = template.mapping.remainingPath ?? "";
-    mapping = { ...blankMapping(), ...template.mapping };
-    error = null;
+    selectTemplate(template);
   }
 
   function requestClose(force = false) {
@@ -118,7 +147,8 @@
       baseUrl: isCustom ? baseUrl.trim() : selected.baseUrl,
       endpoint: isCustom ? endpoint.trim() : selected.endpoint,
       apiKey: apiKey.trim() === "" ? null : apiKey.trim(),
-      userToken: userToken.trim() === "" ? null : userToken.trim(),
+      userToken:
+        isDeepSeek && userToken.trim() !== "" ? userToken.trim() : null,
       enabled: provider?.enabled ?? true,
       mapping: isCustom
         ? { ...mapping, remainingPath: remainingPath.trim() || null }
@@ -143,79 +173,40 @@
   data-closing={closing}
   onclose={onCancel}
 >
-  <div class="form">
-    <fieldset class="template-fieldset">
-      <legend>配置模板</legend>
-      {#if templates.length === 0}
-        <p class="form-error">模板尚未加载，请稍后重试。</p>
-      {:else}
-        <div class="chips">
-          {#each templates as template (template.key)}
-            <Chip
-              variant="general"
-              selected={template.key === selectedKey}
-              onclick={() => selectTemplate(template)}
-              disabled={busy}
-            >
-              {template.label}
-            </Chip>
-          {/each}
-        </div>
-      {/if}
-    </fieldset>
+  <div class="vendor-editor">
+    <p class="lead">选择一张模板卡片，展开后填写连接信息。</p>
 
-    <div class="field" bind:this={nameField}>
-      <TextField
-        label="名称"
-        bind:value={name}
+    {#if templates.length === 0}
+      <p class="form-error">模板尚未加载，请稍后重试。</p>
+    {:else}
+      <TemplatePicker
+        {templates}
+        {selectedKey}
+        {expandedKey}
+        configuredKey={initial.detected?.key ?? ""}
+        adding={!editing}
         disabled={busy}
-        required
-        autofocus
-        enter={submit}
-      />
-    </div>
-
-    <div class="field">
-      <TextField
-        label="API Key"
-        type="password"
-        bind:value={apiKey}
-        disabled={busy}
-        enter={submit}
-      />
-      {#if editing}
-        <small>留空表示保持原密钥</small>
-      {:else}
-        <small>密钥只保存在本机配置文件中</small>
-      {/if}
-    </div>
-
-    {#if isDeepSeek}
-      <DeepSeekTokenField
-        bind:value={userToken}
-        disabled={busy}
-        hasSavedToken={editing && (provider?.hasUserToken ?? false)}
-        onEnter={submit}
-        onError={(message) => (error = message)}
-      />
-    {/if}
-
-    {#if isCustom}
-      <div class="field">
-        <TextField label="Base URL" bind:value={baseUrl} disabled={busy} enter={submit} />
-      </div>
-      <div class="field">
-        <TextField label="接口路径" bind:value={endpoint} disabled={busy} enter={submit} />
-      </div>
-      <div class="field">
-        <TextField
-          label="剩余额度字段路径"
-          bind:value={remainingPath}
-          disabled={busy}
-          enter={submit}
-        />
-        <small>例如 data.balance</small>
-      </div>
+        ontoggle={toggleTemplate}
+      >
+        {#snippet form(template)}
+          <div class="form-body" bind:this={nameField}>
+            <TemplateForm
+              {template}
+              {editing}
+              busy={busy}
+              hasSavedToken={editing && (provider?.hasUserToken ?? false)}
+              bind:name
+              bind:apiKey
+              bind:userToken
+              bind:baseUrl
+              bind:endpoint
+              bind:remainingPath
+              onEnter={submit}
+              onError={(message) => (error = message)}
+            />
+          </div>
+        {/snippet}
+      </TemplatePicker>
     {/if}
 
     {#if !canSave && templates.length > 0}
@@ -235,46 +226,20 @@
 </Dialog>
 
 <style>
-  .form {
+  .vendor-editor {
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
 
-  .template-fieldset {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  legend {
-    @apply --m3-label-medium;
-    display: block;
-    margin-bottom: 6px;
-    padding: 0;
-    color: var(--m3c-on-surface-variant);
-  }
-
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .field :global(.m3-container) {
-    width: 100%;
-    min-width: 0;
-  }
-
-  small {
+  .lead {
     @apply --m3-body-small;
+    margin: 0;
     color: var(--m3c-on-surface-variant);
+  }
+
+  .form-body {
+    padding-top: 2px;
   }
 
   .form-warning,
@@ -289,5 +254,26 @@
 
   .form-error {
     color: var(--m3c-error);
+  }
+
+  :global(dialog:has(.vendor-editor)) {
+    width: min(29.25rem, calc(100vw - 2rem));
+    max-width: min(29.25rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+  }
+
+  :global(dialog:has(.vendor-editor) .content) {
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  :global(dialog:has(.vendor-editor) .content)::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  :global(dialog:has(.vendor-editor) .content)::-webkit-scrollbar-thumb {
+    border-radius: var(--m3-shape-full);
+    background: var(--m3c-outline-variant);
   }
 </style>

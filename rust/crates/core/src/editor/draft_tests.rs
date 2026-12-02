@@ -221,7 +221,7 @@ fn deep_seek_requires_at_least_one_credential() {
 #[test]
 fn template_labels_are_stable() {
     assert_eq!(ProviderTemplate::DeepSeek.label(), "DeepSeek");
-    assert_eq!(ProviderTemplate::OneToken.label(), "onetoken");
+    assert_eq!(ProviderTemplate::OneToken.label(), "OneToken");
     assert_eq!(ProviderTemplate::CpaTokenUsage.label(), "CPA 本地用量");
     assert_eq!(ProviderTemplate::Custom.label(), "自定义");
 }

@@ -47,7 +47,7 @@ impl ProviderTemplate {
     pub fn label(self) -> &'static str {
         match self {
             Self::DeepSeek => "DeepSeek",
-            Self::OneToken => "onetoken",
+            Self::OneToken => "OneToken",
             Self::ZaiCodingPlan => "z.ai Coding Plan",
             Self::CpaTokenUsage => "CPA 本地用量",
             Self::Custom => "自定义",

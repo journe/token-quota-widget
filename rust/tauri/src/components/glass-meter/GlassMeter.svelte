@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from "svelte";
+
   interface Props {
     percent: number | null;
     label?: string;
@@ -44,6 +46,22 @@
       : width,
   );
   const transition = $derived(Math.max(0, finite(transitionMs, 500)));
+  let full = $state(untrack(() => value >= 100));
+
+  $effect(() => {
+    if (value < 100) {
+      full = false;
+      return;
+    }
+    if (full) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      full = true;
+    }, animated ? transition : 0);
+    return () => clearTimeout(timer);
+  });
+
   const particles = $derived(
     createParticles(
       Math.max(0, Math.round(finite(particleCount, 0))),
@@ -84,6 +102,7 @@
 <div
   class="meter"
   class:no-motion={!animated}
+  class:full={full}
   style={`--meter-width: ${cssWidth}; --meter-height: ${safeHeight}px; --meter-radius: ${outerRadius}px; --meter-inner-radius: ${innerRadius}px; --meter-color: ${color}; --meter-track: ${trackColor}; --meter-fill: ${value}%; --meter-transition: ${transition}ms`}
   role="progressbar"
   aria-label={label}
@@ -111,6 +130,7 @@
 <style>
   .meter {
     width: var(--meter-width);
+    --meter-edge: color-mix(in srgb, var(--meter-color) 45%, white 55%);
   }
 
   .track {
@@ -208,12 +228,38 @@
     left: calc(var(--meter-fill) - 1.5px);
     width: 1.6px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--meter-color) 45%, white 55%);
+    background: var(--meter-edge);
     box-shadow:
       0 0 4px color-mix(in srgb, var(--meter-color) 80%, transparent),
       0 0 10px color-mix(in srgb, var(--meter-color) 38%, transparent);
     transition: left var(--meter-transition)
       cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .full .fill {
+    border-top-right-radius: var(--meter-inner-radius);
+    border-bottom-right-radius: var(--meter-inner-radius);
+  }
+
+  .full .edge {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    width: calc(var(--meter-inner-radius) + 2px);
+    border: 0;
+    border-right: 1.6px solid var(--meter-edge);
+    border-radius: 0 var(--meter-inner-radius) var(--meter-inner-radius) 0;
+    background: transparent;
+    box-shadow: none;
+    filter:
+      drop-shadow(
+        0 0 4px color-mix(in srgb, var(--meter-color) 80%, transparent)
+      )
+      drop-shadow(
+        0 0 10px color-mix(in srgb, var(--meter-color) 38%, transparent)
+      );
+    transition: none;
   }
 
   .no-motion .fill,
