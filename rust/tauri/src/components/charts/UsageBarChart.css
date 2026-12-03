@@ -1,0 +1,281 @@
+.usage-bar-chart {
+  --ubc-height: 128px;
+  --ubc-axis-height: 14px;
+  --ubc-axis-gap: 4px;
+  --ubc-chart-total-height: calc(
+    var(--ubc-height) + var(--ubc-axis-height) + var(--ubc-axis-gap)
+  );
+  --ubc-accent: var(--m3c-primary, #5cdb95);
+  --ubc-text: var(--m3c-on-surface, #eef2f6);
+  --ubc-muted: var(--m3c-on-surface-variant, #919dab);
+  --ubc-outline: var(--m3c-outline-variant, #323e4c);
+  --ubc-tooltip-bg: var(--m3c-surface-container-highest, #1c2631);
+  --ubc-track-border: #2c313c;
+  --ubc-track-bg: linear-gradient(180deg, #151921, #0d1015);
+  --ubc-font-small: 11px;
+  --ubc-font-medium: 12px;
+  --ubc-font-large: 14px;
+  color: var(--ubc-text);
+  font-family: inherit;
+  min-height: var(--ubc-chart-total-height);
+}
+
+.usage-bar-chart .plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: var(--ubc-height);
+}
+
+.usage-bar-chart .grid {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    to top,
+    rgb(255 255 255 / 8%) 1px,
+    transparent 1px
+  );
+  background-image: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--ubc-outline) 38%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 100% 32px;
+  pointer-events: none;
+}
+
+.usage-bar-chart .day {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.usage-bar-chart .track,
+.usage-bar-chart .single-track {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--ubc-track-border);
+  border-radius: 4px;
+  background: var(--ubc-track-bg);
+}
+
+.usage-bar-chart .track {
+  width: 100%;
+  max-width: 28px;
+}
+
+.usage-bar-chart .single-track {
+  width: 28px;
+}
+
+.usage-bar-chart .track::before,
+.usage-bar-chart .single-track::before {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='3'%3E%3Crect x='0.7' y='0.7' width='1.6' height='1.6' rx='0.3' fill='%23969ea8' fill-opacity='0.10'/%3E%3C/svg%3E");
+  background-size: 3px 3px;
+  content: "";
+  pointer-events: none;
+}
+
+.usage-bar-chart .bar,
+.usage-bar-chart .single-fill {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  left: 1px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 3px 3px 2px 2px;
+  max-height: calc(100% - 2px);
+  transition: height 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.usage-bar-chart .seg {
+  display: block;
+  width: 100%;
+  flex: none;
+}
+
+.usage-bar-chart .fill {
+  background: var(--segment-color);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--segment-color) 18%, transparent),
+    color-mix(in srgb, var(--segment-color) 66%, transparent)
+  );
+}
+
+.usage-bar-chart .bar .seg:first-child {
+  border-radius: 3px 3px 0 0;
+}
+
+.usage-bar-chart .bar .seg:last-child {
+  border-radius: 0 0 2px 2px;
+}
+
+.usage-bar-chart .bar .seg:only-child {
+  border-radius: 3px 3px 2px 2px;
+}
+
+.usage-bar-chart .day.active .track {
+  border-color: var(--ubc-accent);
+  border-color: color-mix(in srgb, var(--ubc-accent) 58%, transparent);
+}
+
+.usage-bar-chart .tooltip {
+  position: absolute;
+  z-index: 3;
+  top: 2px;
+  display: flex;
+  min-width: 112px;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 9px;
+  border: 1px solid var(--ubc-outline);
+  border-radius: 8px;
+  background: var(--ubc-tooltip-bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+  color: var(--ubc-text);
+  pointer-events: none;
+}
+
+.usage-bar-chart .tooltip.side-right {
+  transform: none;
+}
+
+.usage-bar-chart .tooltip.side-left {
+  transform: translateX(-100%);
+}
+
+.usage-bar-chart .tooltip-date,
+.usage-bar-chart .tooltip-cost,
+.usage-bar-chart .tooltip-row,
+.usage-bar-chart .single-label,
+.usage-bar-chart .empty {
+  font-size: var(--ubc-font-small);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 16px;
+}
+
+.usage-bar-chart .tooltip-date,
+.usage-bar-chart .tooltip-cost {
+  color: var(--ubc-muted);
+}
+
+.usage-bar-chart .tooltip-total {
+  font-size: var(--ubc-font-large);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  line-height: 20px;
+}
+
+.usage-bar-chart .tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ubc-muted);
+}
+
+.usage-bar-chart .tooltip-row b {
+  margin-left: auto;
+  color: var(--ubc-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-bar-chart .swatch {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 2px;
+}
+
+.usage-bar-chart .axis {
+  position: relative;
+  height: var(--ubc-axis-height);
+  margin-top: var(--ubc-axis-gap);
+}
+
+.usage-bar-chart .axis-label {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  color: var(--ubc-muted);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.usage-bar-chart .axis-label.first {
+  transform: translateX(0);
+}
+
+.usage-bar-chart .axis-label.last {
+  transform: translateX(-100%);
+}
+
+.usage-bar-chart .single {
+  display: flex;
+  height: var(--ubc-chart-total-height);
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.usage-bar-chart .single-bars {
+  display: flex;
+  height: 100%;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 22px;
+}
+
+.usage-bar-chart .single-item {
+  display: grid;
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  justify-items: center;
+  gap: 4px;
+}
+
+.usage-bar-chart .single-label {
+  color: var(--ubc-muted);
+}
+
+.usage-bar-chart .single-value {
+  color: var(--ubc-text);
+  font-size: var(--ubc-font-medium);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 16px;
+}
+
+.usage-bar-chart .empty {
+  display: grid;
+  height: var(--ubc-chart-total-height);
+  margin: 0;
+  place-items: center;
+  color: var(--ubc-muted);
+  text-align: center;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .usage-bar-chart .bar,
+  .usage-bar-chart .single-fill {
+    transition: none;
+  }
+}

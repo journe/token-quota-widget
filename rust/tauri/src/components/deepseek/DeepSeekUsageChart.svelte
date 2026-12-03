@@ -1,25 +1,41 @@
 <script lang="ts">
   import type { DailyUsage } from "../../lib/types";
-  import UsageBars from "./UsageBars.svelte";
-  import { formatMoney, formatTokens, moneyPrefix } from "./format";
+  import { untrack } from "svelte";
+  import { UsageBarChart } from "../charts";
+  import type { UsageBarItem, UsageBarMode } from "../charts";
+  import {
+    formatMoney,
+    formatTokens,
+    longDate,
+    moneyPrefix,
+    shortDate,
+  } from "./format";
+  import {
+    loadUsageRange,
+    saveUsageRange,
+    type UsageRange,
+  } from "./usage-range";
 
-  type Range = 1 | 7 | 30;
+  type Range = UsageRange;
 
   const RANGES: { value: Range; label: string }[] = [
     { value: 1, label: "1d" },
     { value: 7, label: "7d" },
     { value: 30, label: "30d" },
   ];
+  const INPUT_COLOR = "var(--deepseek-chart-input)";
+  const OUTPUT_COLOR = "var(--deepseek-chart-output)";
 
   interface Props {
     data: DailyUsage[];
     currency: string | null;
     amount: string;
+    providerId: string;
   }
 
-  let { data, currency, amount }: Props = $props();
+  let { data, currency, amount, providerId }: Props = $props();
 
-  let range = $state<Range>(30);
+  let range = $state<Range>(untrack(() => loadUsageRange(providerId)));
 
   const visible = $derived(data.slice(Math.max(0, data.length - range)));
   const totals = $derived(
@@ -43,6 +59,22 @@
   const moneyLine = $derived(
     amountText ? `${amountText} · ${moneyText}` : moneyText,
   );
+  const chartMode: UsageBarMode = $derived(range === 1 ? "single" : "timeline");
+  const chartItems = $derived.by(() => {
+    if (range === 1) {
+      const day = visible[visible.length - 1];
+      return day && day.total > 0 ? [toChartItem(day)] : [];
+    }
+    return visible.filter((day) => day.total > 0).map(toChartItem);
+  });
+  const chartAriaLabel = $derived(
+    `最近 ${chartItems.length} 个有数据日的 Token 用量柱状图`,
+  );
+
+  function selectRange(next: Range) {
+    range = next;
+    saveUsageRange(providerId, next);
+  }
 
   function balanceLabel(value: string, symbol: string): string {
     const text = value.trim();
@@ -53,6 +85,33 @@
       return `余额 ${text}`;
     }
     return text;
+  }
+
+  function toChartItem(day: DailyUsage): UsageBarItem {
+    return {
+      key: day.date,
+      label: longDate(day.date),
+      axisLabel: shortDate(day.date),
+      total: day.total,
+      segments: [
+        {
+          key: "input",
+          label: "输入",
+          value: day.input,
+          color: INPUT_COLOR,
+        },
+        {
+          key: "output",
+          label: "输出",
+          value: day.output,
+          color: OUTPUT_COLOR,
+        },
+      ],
+      footer:
+        day.cost === null
+          ? "消费 --"
+          : `消费 ${formatMoney(day.cost, prefix)}`,
+    };
   }
 </script>
 
@@ -68,7 +127,7 @@
           type="button"
           class:active={range === item.value}
           aria-pressed={range === item.value}
-          onclick={() => (range = item.value)}
+          onclick={() => selectRange(item.value)}
         >
           {item.label}
         </button>
@@ -84,11 +143,21 @@
     </span>
   </div>
 
-  <UsageBars data={data} {range} {currency} />
+  <UsageBarChart
+    items={chartItems}
+    mode={chartMode}
+    formatValue={formatTokens}
+    unit="tokens"
+    ariaLabel={chartAriaLabel}
+    emptyText="暂无 Token 用量数据"
+    accentColor="var(--deepseek-chart-output)"
+  />
 </section>
 
 <style>
   .usage-chart {
+    --deepseek-chart-input: #4d6bfe;
+    --deepseek-chart-output: var(--m3c-primary, #5cdb95);
     margin-top: 10px;
     padding-top: 10px;
     border-top: 1px solid var(--m3c-outline-variant);
@@ -203,10 +272,10 @@
   }
 
   .swatch.input {
-    background: #d7e2f2;
+    background: var(--deepseek-chart-input);
   }
 
   .swatch.output {
-    background: #8c74ff;
+    background: var(--deepseek-chart-output);
   }
 </style>

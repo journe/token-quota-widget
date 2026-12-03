@@ -14,21 +14,13 @@
 </script>
 
 {#if hasDailyUsage}
-  <div class="updated">{card.updated}</div>
   <CardWarning warning={card.warning} />
   <DeepSeekUsageChart
     data={card.dailyUsage}
     currency={card.currency}
     amount={card.amount}
+    providerId={card.providerId}
   />
 {:else}
   <DefaultCardBody {card} />
 {/if}
-
-<style>
-  .updated {
-    @apply --m3-label-small;
-    margin-top: 8px;
-    color: var(--m3c-on-surface-variant);
-  }
-</style>

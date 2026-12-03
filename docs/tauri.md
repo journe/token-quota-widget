@@ -11,7 +11,7 @@
 - 启动后自动刷新，支持手动刷新与托盘“设置”中的 1–60 分钟自动刷新间隔。
 - 编辑、删除供应商；修改弹窗展示并允许修改 Base URL，API Key 留空会保留旧密钥。
 - DeepSeek（可选平台 User Token 用量）、OneToken、z.ai Coding Plan、CPA 本地用量、自定义五类模板。
-- DeepSeek 填写平台 User Token 后展示今日与近 30 天 Token、消费金额；平台卡片以 1d / 7d / 30d 切换的玻璃质感柱状图展示每日输入 / 输出 Token，并同步显示区间总 Token 与消费金额；API Key 与令牌至少填写一项，同时填写 API Key 时私有接口失败会回退并显示原因，仅填写令牌失败时显示明确错误。
+- DeepSeek 填写平台 User Token 后展示今日与近 30 天 Token、消费金额；平台卡片以 1d / 7d / 30d 切换的玻璃质感柱状图展示每日输入 / 输出 Token，并同步显示区间总 Token 与消费金额；每张卡片会记住上次选择的周期，刷新或重启后自动恢复；API Key 与令牌至少填写一项，同时填写 API Key 时私有接口失败会回退并显示原因，仅填写令牌失败时显示明确错误。
 - DeepSeek 配置支持内置登录窗口自动读取平台 User Token；登录窗口为独立远程 WebView，不授予 Tauri IPC 权限。
 - 拖拽排序，以及菜单中的“上移”“下移”；排序失败会重新加载回滚。
 - 首页卡片采用自适应 Flow 布局：窄窗口保持单列，宽窗口自动换行，单卡最大宽度 420px；内容区滚动条仅在悬停或聚焦时显示。
@@ -30,7 +30,8 @@ rust/
 └── tauri/
     ├── src/
     │   ├── components/     Material 3 业务组件
-    │   │   ├── deepseek/   DeepSeek 图表与玻璃柱状图
+    │   │   ├── charts/     通用柱状图（无供应商与 M3 插件依赖）
+    │   │   ├── deepseek/   DeepSeek 用量图表适配
     │   │   └── provider-card/
     │   │       └── bodies/ 各供应商独立卡片主体
     │   ├── lib/            状态、类型与 Tauri 调用
@@ -159,6 +160,25 @@ Dialog 等带进出场的组件：
 - `components/provider-card/bodies/` 存放各供应商的卡片主体。`DefaultCardBody` 展示金额、更新时间、剩余额度进度、额度行与用量表；`DeepSeekPlatformBody` 在存在每日数据时展示 Token 柱状图，否则回退到默认主体。
 - 新增供应商专属 UI 时，新增主体组件并在注册表登记即可，不要在通用壳层增加 `variant` 分支。该方案组合使用注册表、策略模式与组合模式；不采用类工厂，因为这里选择的是 Svelte 组件，注册表更直接，也能获得完整的类型约束。
 - 新增 variant 时，需同步修改 `lib/types.ts` 的 `CardVariant` 与 Rust DTO 的映射，确保前后端枚举一致。
+
+## 通用柱状图组件
+
+- `components/charts/UsageBarChart.svelte` 是纯展示组件，只接收 `UsageBarItem[]`，不读取供应商配置、不发起请求，也不依赖项目格式化函数或 `m3-svelte` 的 `@apply`。
+- 时间序列由调用方自行切片、过滤零值；`items` 的顺序即横轴顺序。`total` 决定柱高，`segments` 按从上到下的顺序堆叠，各段的 `value / total` 决定占比。
+- `mode="timeline"` 显示多日堆叠柱与悬停弹层；`mode="single"` 将最后一项的各个 segment 拆成并排柱，用于 1d 视图。
+- 通过 `formatValue` 注入数值格式化；`unit` 只作为弹层总计后缀；`footer` 可放消费金额等附加信息；`accentColor` 控制当前柱的高亮色。
+- 颜色完全由 segment 的 `color` 决定，支持普通颜色或 CSS 变量。DeepSeek 适配层在 `DeepSeekUsageChart.svelte` 中传入输入蓝 `#4d6bfe` 与应用主题绿 `var(--m3c-primary)`。
+- 样式位于 `UsageBarChart.css`，默认回退到 M3 变量，但宿主不要求使用 M3。迁移到其他前端项目时可整体复制 `components/charts/`，通过 `--ubc-*` 覆盖高度、文字色、轨道色、字体尺寸和高亮色。
+- 视觉效果拆分为 `UsageBarChart.effects.css` 与 `particles.ts`：前者负责外圈荧光、分段高亮描边和柱内闪烁粒子动画，后者按 `item.key + segment.key` 生成稳定的粒子分布；在 `prefers-reduced-motion: reduce` 下粒子静止。
+- 其他供应商视图复用方式：把每日数据映射为 `UsageBarItem[]` 后直接渲染；区间切换、余额或消费摘要留在各自主体组件中组合，避免把供应商文案塞回通用图表。
+
+```svelte
+<UsageBarChart
+  items={items}
+  formatValue={(value) => value.toLocaleString()}
+  unit="tokens"
+/>
+```
 
 ## 测试与检查
 

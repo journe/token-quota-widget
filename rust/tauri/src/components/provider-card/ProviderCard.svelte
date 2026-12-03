@@ -7,6 +7,7 @@
 
   interface Props {
     card: CardData;
+    icon: string | null;
     index: number;
     total: number;
     editable: boolean;
@@ -20,6 +21,7 @@
 
   let {
     card,
+    icon,
     index,
     total,
     editable,
@@ -43,6 +45,11 @@
   <Card variant="filled" style={variant.cardStyle}>
     <div class="top">
       <span class="dot" role="img" aria-label={card.badge} title={card.badge}></span>
+      {#if icon}
+        <span class="provider-icon" aria-hidden="true">
+          <img src={icon} alt="" draggable="false" />
+        </span>
+      {/if}
       <div class="identity">
         <h2>{card.name}</h2>
         <p>{card.subtitle}</p>
@@ -102,6 +109,26 @@
 
   .status-error .dot {
     background: var(--app-status-error);
+  }
+
+  .provider-icon {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    place-items: center;
+    overflow: hidden;
+    padding: 3px;
+    border-radius: var(--m3-shape-small);
+    background: var(--m3c-surface-container-highest);
+  }
+
+  .provider-icon img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: calc(var(--m3-shape-small) - 2px);
+    object-fit: contain;
   }
 
   .identity {

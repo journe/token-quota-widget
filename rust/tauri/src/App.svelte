@@ -12,6 +12,8 @@
   import { createCardDrag, DRAG_FLIP_MS } from "./lib/card-drag/controller.svelte";
   import { events } from "./lib/events";
   import { smoothWheel } from "./lib/smooth-wheel";
+  import { detectTemplate } from "./lib/templates";
+  import { templateVisual } from "./lib/vendor-templates";
   import { createViewState } from "./lib/view.svelte";
   import type { ProviderDraft, ProviderView } from "./lib/types";
 
@@ -49,6 +51,14 @@
 
   function providerById(id: string): ProviderView | null {
     return app.view?.providers.find((provider) => provider.id === id) ?? null;
+  }
+
+  function iconFor(provider: ProviderView | null): string | null {
+    if (!provider) {
+      return null;
+    }
+    const template = detectTemplate(provider, app.templates);
+    return template ? templateVisual(template).image : null;
   }
 
   function openAdd() {
@@ -149,6 +159,7 @@
         <div class="card-list" role="list" bind:this={listEl}>
           {#each cards as card, index (card.providerId)}
             {@const provider = providerById(card.providerId)}
+            {@const icon = iconFor(provider)}
             <div
               class="card-slot"
               class:placeholder={drag.draggingId === card.providerId}
@@ -158,6 +169,7 @@
             >
               <ProviderCard
                 {card}
+                {icon}
                 {index}
                 total={cards.length}
                 editable={provider !== null}

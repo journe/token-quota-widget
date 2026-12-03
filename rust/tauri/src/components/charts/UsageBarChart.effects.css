@@ -1,0 +1,88 @@
+.usage-bar-chart .track,
+.usage-bar-chart .single-track {
+  box-shadow:
+    inset 0 1px 6px rgb(0 0 0 / 45%),
+    0 0 14px color-mix(
+      in srgb,
+      var(--ubc-item-glow, var(--ubc-accent)) 24%,
+      transparent
+    );
+}
+
+.usage-bar-chart .day.active .track {
+  box-shadow:
+    inset 0 1px 6px rgb(0 0 0 / 45%),
+    0 0 12px color-mix(in srgb, var(--ubc-accent) 36%, transparent),
+    0 0 26px color-mix(
+      in srgb,
+      var(--ubc-item-glow, var(--ubc-accent)) 32%,
+      transparent
+    );
+}
+
+.usage-bar-chart .fill {
+  box-shadow:
+    inset 0 0 0 1px color-mix(
+      in srgb,
+      var(--segment-color) 72%,
+      white 10%
+    ),
+    inset 0 0 10px color-mix(
+      in srgb,
+      var(--segment-color) 24%,
+      transparent
+    ),
+    inset 0 -4px 12px color-mix(
+      in srgb,
+      var(--segment-color) 16%,
+      transparent
+    );
+}
+
+.usage-bar-chart .seg {
+  position: relative;
+  overflow: hidden;
+}
+
+.usage-bar-chart .particles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.usage-bar-chart .particle {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--segment-color) 40%, white 60%);
+  box-shadow:
+    0 0 3px color-mix(in srgb, var(--segment-color) 85%, transparent),
+    0 0 8px color-mix(in srgb, var(--segment-color) 34%, transparent);
+  opacity: 0;
+  animation: ubc-twinkle var(--duration) ease-in-out infinite;
+  animation-delay: var(--delay);
+}
+
+@keyframes ubc-twinkle {
+  0%,
+  100% {
+    opacity: 0.06;
+    transform: translateY(0) scale(0.7);
+  }
+  50% {
+    opacity: var(--peak);
+    transform: translateY(-1.5px) scale(1.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .usage-bar-chart .particle {
+    opacity: calc(var(--peak) * 0.7);
+    animation: none;
+  }
+}

@@ -26,9 +26,6 @@
 {#if quotaWindows.length === 0}
   <div class="amount" class:error={card.status === "error"}>{card.amount}</div>
 {/if}
-<div class="updated" class:standalone={quotaWindows.length > 0}>
-  {card.updated}
-</div>
 <CardWarning warning={card.warning} />
 
 {#if percent !== null && quotaWindows.length === 0}
@@ -63,15 +60,6 @@
     color: var(--m3c-error);
   }
 
-  .updated {
-    @apply --m3-label-small;
-    margin-top: 2px;
-    color: var(--m3c-on-surface-variant);
-  }
-
-  .updated.standalone {
-    margin-top: 8px;
-  }
 
   .progress {
     margin-top: 8px;
