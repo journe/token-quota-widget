@@ -7,7 +7,7 @@ export interface CustomJsonMapping {
 }
 
 export type CardStatus = "success" | "loading" | "error";
-export type CardVariant = "default" | "deepseek-platform";
+export type CardVariant = "default" | "deepseek-platform" | "cpa-usage";
 
 export interface QuotaWindowRow {
   label: string;
@@ -29,6 +29,40 @@ export interface DailyUsage {
   cost: number | null;
 }
 
+export interface UsageChannel {
+  name: string;
+  input: number;
+  output: number;
+  total: number;
+}
+
+export interface CpaModelUsage {
+  model: string;
+  input: number;
+  output: number;
+  total: number;
+}
+
+export interface CpaUsagePoint {
+  label: string;
+  tooltip: string;
+  input: number;
+  output: number;
+  total: number;
+  models: CpaModelUsage[];
+}
+
+export interface CpaUsageRange {
+  key: string;
+  label: string;
+  input: number;
+  output: number;
+  total: number;
+  requests: number;
+  channels: UsageChannel[];
+  points: CpaUsagePoint[];
+}
+
 export interface Card {
   providerId: string;
   name: string;
@@ -45,6 +79,8 @@ export interface Card {
   quotaWindowRows: QuotaWindowRow[];
   usageRows: UsageRow[];
   dailyUsage: DailyUsage[];
+  channels: UsageChannel[];
+  cpaUsageRanges: CpaUsageRange[];
 }
 
 export interface AppView {

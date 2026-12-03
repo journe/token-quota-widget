@@ -7,6 +7,7 @@
     particlesFor,
   } from "./particles";
   import type { UsageBarItem, UsageBarMode } from "./types";
+  import UsageTooltip from "./UsageTooltip.svelte";
 
   interface Props {
     items: UsageBarItem[];
@@ -53,11 +54,6 @@
       : ((hovered + 0.5) / items.length) * 100,
   );
   const hoveredSide = $derived(hoveredLeft <= 50 ? "right" : "left");
-  const tooltipStyle = $derived(
-    hoveredSide === "right"
-      ? `left: calc(${hoveredLeft}% + 18px)`
-      : `left: calc(${hoveredLeft}% - 18px)`,
-  );
   const chartStyle = $derived(
     `--ubc-height: ${height}px; --ubc-accent: ${accentColor};`,
   );
@@ -206,27 +202,13 @@
         </div>
       {/each}
       {#if hoveredItem}
-        <div
-          class="tooltip"
-          class:side-left={hoveredSide === "left"}
-          class:side-right={hoveredSide === "right"}
-          style={tooltipStyle}
-        >
-          <span class="tooltip-date">{hoveredItem.label}</span>
-          <strong class="tooltip-total">
-            {formatValue(hoveredItem.total)}{unit ? ` ${unit}` : ""}
-          </strong>
-          {#each hoveredItem.segments as segment (segment.key)}
-            <span class="tooltip-row">
-              <i class="swatch" style={`background: ${segment.color}`}></i>
-              {segment.label}
-              <b>{formatValue(segment.value)}</b>
-            </span>
-          {/each}
-          {#if hoveredItem.footer}
-            <span class="tooltip-cost">{hoveredItem.footer}</span>
-          {/if}
-        </div>
+        <UsageTooltip
+          item={hoveredItem}
+          side={hoveredSide}
+          left={hoveredLeft}
+          unit={unit}
+          formatValue={formatValue}
+        />
       {/if}
     </div>
     <div class="axis" aria-hidden="true">

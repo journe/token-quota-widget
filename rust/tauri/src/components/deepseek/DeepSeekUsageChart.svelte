@@ -1,11 +1,10 @@
 <script lang="ts">
   import type { DailyUsage } from "../../lib/types";
   import { untrack } from "svelte";
-  import { UsageBarChart } from "../charts";
+  import { formatTokens, UsageBarChart } from "../charts";
   import type { UsageBarItem, UsageBarMode } from "../charts";
   import {
     formatMoney,
-    formatTokens,
     longDate,
     moneyPrefix,
     shortDate,
@@ -14,7 +13,7 @@
     loadUsageRange,
     saveUsageRange,
     type UsageRange,
-  } from "./usage-range";
+  } from "../usage-range";
 
   type Range = UsageRange;
 

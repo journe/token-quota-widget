@@ -35,6 +35,8 @@ pub struct CardDto {
     pub quota_window_rows: Vec<QuotaWindowRowDto>,
     pub usage_rows: Vec<UsageRowDto>,
     pub daily_usage: Vec<DailyUsageDto>,
+    pub channels: Vec<UsageChannelDto>,
+    pub cpa_usage_ranges: Vec<CpaUsageRangeDto>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -53,6 +55,47 @@ pub struct DailyUsageDto {
     pub output: i64,
     pub total: i64,
     pub cost: Option<f64>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct UsageChannelDto {
+    pub name: String,
+    pub input: i64,
+    pub output: i64,
+    pub total: i64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CpaUsageRangeDto {
+    pub key: String,
+    pub label: String,
+    pub input: i64,
+    pub output: i64,
+    pub total: i64,
+    pub requests: i64,
+    pub channels: Vec<UsageChannelDto>,
+    pub points: Vec<CpaUsagePointDto>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CpaModelUsageDto {
+    pub model: String,
+    pub input: i64,
+    pub output: i64,
+    pub total: i64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CpaUsagePointDto {
+    pub label: String,
+    pub tooltip: String,
+    pub input: i64,
+    pub output: i64,
+    pub total: i64,
+    pub models: Vec<CpaModelUsageDto>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -147,6 +190,7 @@ impl CardDto {
                 token_quota_core::domain::model::CardVariant::DeepSeekPlatform => {
                     "deepseek-platform".to_string()
                 }
+                token_quota_core::domain::model::CardVariant::CpaUsage => "cpa-usage".to_string(),
                 token_quota_core::domain::model::CardVariant::Default => "default".to_string(),
             },
             usage_total_label: card.usage_total_label.clone(),
@@ -168,6 +212,59 @@ impl CardDto {
                     output: day.output_tokens,
                     total: day.total_tokens,
                     cost: day.cost,
+                })
+                .collect(),
+            channels: card
+                .channels
+                .iter()
+                .map(|channel| UsageChannelDto {
+                    name: channel.name.clone(),
+                    input: channel.input_tokens,
+                    output: channel.output_tokens,
+                    total: channel.total_tokens,
+                })
+                .collect(),
+            cpa_usage_ranges: card
+                .cpa_usage_ranges
+                .iter()
+                .map(|range| CpaUsageRangeDto {
+                    key: range.key.clone(),
+                    label: range.label.clone(),
+                    input: range.input_tokens,
+                    output: range.output_tokens,
+                    total: range.total_tokens,
+                    requests: range.requests,
+                    channels: range
+                        .channels
+                        .iter()
+                        .map(|channel| UsageChannelDto {
+                            name: channel.name.clone(),
+                            input: channel.input_tokens,
+                            output: channel.output_tokens,
+                            total: channel.total_tokens,
+                        })
+                        .collect(),
+                    points: range
+                        .points
+                        .iter()
+                        .map(|point| CpaUsagePointDto {
+                            label: point.label.clone(),
+                            tooltip: point.tooltip.clone(),
+                            input: point.input_tokens,
+                            output: point.output_tokens,
+                            total: point.total_tokens,
+                            models: point
+                                .models
+                                .iter()
+                                .map(|model| CpaModelUsageDto {
+                                    model: model.model.clone(),
+                                    input: model.input_tokens,
+                                    output: model.output_tokens,
+                                    total: model.total_tokens,
+                                })
+                                .collect(),
+                        })
+                        .collect(),
                 })
                 .collect(),
             usage_rows: card

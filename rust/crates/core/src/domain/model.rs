@@ -5,6 +5,7 @@ pub enum CardVariant {
     #[default]
     Default,
     DeepSeekPlatform,
+    CpaUsage,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -51,6 +52,44 @@ pub struct DailyUsage {
     pub cost: Option<f64>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UsageChannel {
+    pub name: String,
+    pub input_tokens: i64,
+    pub output_tokens: i64,
+    pub total_tokens: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CpaModelUsage {
+    pub model: String,
+    pub input_tokens: i64,
+    pub output_tokens: i64,
+    pub total_tokens: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CpaUsagePoint {
+    pub label: String,
+    pub tooltip: String,
+    pub input_tokens: i64,
+    pub output_tokens: i64,
+    pub total_tokens: i64,
+    pub models: Vec<CpaModelUsage>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CpaUsageRange {
+    pub key: String,
+    pub label: String,
+    pub input_tokens: i64,
+    pub output_tokens: i64,
+    pub total_tokens: i64,
+    pub requests: i64,
+    pub channels: Vec<UsageChannel>,
+    pub points: Vec<CpaUsagePoint>,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct QuotaSnapshot {
     pub provider_id: String,
@@ -63,6 +102,8 @@ pub struct QuotaSnapshot {
     pub today_usage: Option<UsageStatistics>,
     pub total_usage: Option<UsageStatistics>,
     pub daily_usage: Vec<DailyUsage>,
+    pub channels: Vec<UsageChannel>,
+    pub cpa_usage_ranges: Vec<CpaUsageRange>,
     pub plan_name: Option<String>,
     pub quota_windows: Vec<QuotaWindow>,
     pub expires_at: Option<NaiveDate>,
@@ -83,6 +124,8 @@ impl QuotaSnapshot {
             today_usage: None,
             total_usage: None,
             daily_usage: Vec::new(),
+            channels: Vec::new(),
+            cpa_usage_ranges: Vec::new(),
             plan_name: None,
             quota_windows: Vec::new(),
             expires_at: None,

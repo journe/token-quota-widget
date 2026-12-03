@@ -4,3 +4,4 @@ export type {
   UsageBarMode,
   UsageBarSegment,
 } from "./types";
+export { formatTokens } from "./format";

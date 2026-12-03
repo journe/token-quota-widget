@@ -131,74 +131,12 @@
   border-color: color-mix(in srgb, var(--ubc-accent) 58%, transparent);
 }
 
-.usage-bar-chart .tooltip {
-  position: absolute;
-  z-index: 3;
-  top: 2px;
-  display: flex;
-  min-width: 112px;
-  flex-direction: column;
-  gap: 3px;
-  padding: 7px 9px;
-  border: 1px solid var(--ubc-outline);
-  border-radius: 8px;
-  background: var(--ubc-tooltip-bg);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
-  color: var(--ubc-text);
-  pointer-events: none;
-}
-
-.usage-bar-chart .tooltip.side-right {
-  transform: none;
-}
-
-.usage-bar-chart .tooltip.side-left {
-  transform: translateX(-100%);
-}
-
-.usage-bar-chart .tooltip-date,
-.usage-bar-chart .tooltip-cost,
-.usage-bar-chart .tooltip-row,
 .usage-bar-chart .single-label,
 .usage-bar-chart .empty {
   font-size: var(--ubc-font-small);
   font-weight: 500;
   letter-spacing: 0.04em;
   line-height: 16px;
-}
-
-.usage-bar-chart .tooltip-date,
-.usage-bar-chart .tooltip-cost {
-  color: var(--ubc-muted);
-}
-
-.usage-bar-chart .tooltip-total {
-  font-size: var(--ubc-font-large);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
-  line-height: 20px;
-}
-
-.usage-bar-chart .tooltip-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--ubc-muted);
-}
-
-.usage-bar-chart .tooltip-row b {
-  margin-left: auto;
-  color: var(--ubc-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.usage-bar-chart .swatch {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border-radius: 2px;
 }
 
 .usage-bar-chart .axis {
