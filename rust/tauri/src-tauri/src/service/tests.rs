@@ -4,6 +4,7 @@ use std::sync::mpsc;
 use std::sync::Mutex;
 use std::time::Duration;
 use token_quota_core::config::{CustomJsonMapping, ProviderConfig};
+use token_quota_core::history::NoHistory;
 
 #[derive(Default)]
 struct CollectSink(Mutex<Vec<ServiceEvent>>);
@@ -183,7 +184,7 @@ fn refresh_is_not_reentrant() {
         let _ = release_rx.lock().expect("释放锁未被污染").recv();
         Vec::new()
     });
-    let service = QuotaService::with_refresh_fn(path, refresh);
+    let service = QuotaService::with_refresh_fn(path, refresh, Arc::new(NoHistory));
     let sink: Arc<dyn EventSink> = Arc::new(CollectSink::default());
 
     assert!(service.refresh(Arc::clone(&sink)));
@@ -195,7 +196,8 @@ fn refresh_is_not_reentrant() {
 #[test]
 fn load_uses_given_config_path() {
     let path = temp_path();
-    let service = QuotaService::with_refresh_fn(path.clone(), Arc::new(|_| Vec::new()));
+    let service =
+        QuotaService::with_refresh_fn(path.clone(), Arc::new(|_| Vec::new()), Arc::new(NoHistory));
     assert_eq!(service.config_path(), path.as_path());
     assert_eq!(service.load().config_path, path.display().to_string());
 }

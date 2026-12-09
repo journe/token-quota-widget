@@ -11,9 +11,11 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use token_quota_core::config::{load_config, ConfigError, WidgetConfig};
+use token_quota_core::domain::model::DailyUsage;
 use token_quota_core::editor::{
     move_provider, remove_provider, save_config, upsert_config, ProviderTemplate,
 };
+use token_quota_core::history::{FileHistoryStore, HistoryStore, NoHistory};
 use token_quota_core::model::AppState;
 use token_quota_core::provider::http::UreqClient;
 use token_quota_core::provider::repository::QuotaRepository;
@@ -25,19 +27,32 @@ pub struct QuotaService {
     state: Arc<RwLock<AppState>>,
     refreshing: Arc<AtomicBool>,
     last_refresh: Arc<Mutex<RefreshTimer>>,
+    history: Arc<dyn HistoryStore>,
     refresh: RefreshFn,
 }
 
 impl QuotaService {
     pub fn new(config_path: PathBuf) -> Self {
-        let repository = QuotaRepository::new(UreqClient::shared());
-        let refresh: RefreshFn = Arc::new(move |config| repository.refresh_all(config));
-        Self::with_refresh_fn(config_path, refresh)
+        let history: Arc<dyn HistoryStore> = match FileHistoryStore::default_dir() {
+            Some(path) => Arc::new(FileHistoryStore::new(path)),
+            None => Arc::new(NoHistory),
+        };
+        Self::with_history(config_path, history)
     }
 
-    pub fn with_refresh_fn(config_path: PathBuf, refresh: RefreshFn) -> Self {
+    pub fn with_history(config_path: PathBuf, history: Arc<dyn HistoryStore>) -> Self {
+        let repository = QuotaRepository::new(UreqClient::shared(), Arc::clone(&history));
+        let refresh: RefreshFn = Arc::new(move |config| repository.refresh_all(config));
+        Self::with_refresh_fn(config_path, refresh, history)
+    }
+
+    pub fn with_refresh_fn(
+        config_path: PathBuf,
+        refresh: RefreshFn,
+        history: Arc<dyn HistoryStore>,
+    ) -> Self {
         let path_text = config_path.display().to_string();
-        let (config, state) = match load_config(&config_path) {
+        let (config, mut state) = match load_config(&config_path) {
             Ok(config) => {
                 let config = config.normalized();
                 let state = AppState::from_config(&config, path_text);
@@ -53,12 +68,14 @@ impl QuotaService {
                 (WidgetConfig::default(), state)
             }
         };
+        state.restore_history(history.as_ref());
         Self {
             config_path,
             config: Arc::new(RwLock::new(config)),
             state: Arc::new(RwLock::new(state)),
             refreshing: Arc::new(AtomicBool::new(false)),
             last_refresh: Arc::new(Mutex::new(RefreshTimer::new())),
+            history,
             refresh,
         }
     }
@@ -73,6 +90,7 @@ impl QuotaService {
         AppViewDto::from_state(&state, config.refresh_interval_minutes, &config.providers)
     }
 
+    /// 手动刷新入口。启动时不再自动调用，避免频繁重启反复请求接口。
     pub fn refresh(&self, sink: Arc<dyn EventSink>) -> bool {
         let config = self.config.read().expect("配置锁未被污染").clone();
         if config.providers.is_empty() {
@@ -87,12 +105,17 @@ impl QuotaService {
         }
 
         sink.emit(ServiceEvent::RefreshStarted);
+        {
+            let mut state = self.state.write().expect("状态锁未被污染");
+            state.begin_refresh(self.history.as_ref());
+        }
         let refresh = Arc::clone(&self.refresh);
         let state = Arc::clone(&self.state);
         let refreshing = Arc::clone(&self.refreshing);
         let timer = Arc::clone(&self.last_refresh);
 
         std::thread::spawn(move || {
+            // 刷新函数已把成功结果合并进历史、失败结果标记为空档。
             let snapshots = refresh(&config);
             {
                 let mut state = state.write().expect("状态锁未被污染");
@@ -109,7 +132,6 @@ impl QuotaService {
         });
         true
     }
-
     pub fn add_provider(
         &self,
         draft: ProviderDraftDto,
@@ -210,13 +232,13 @@ impl QuotaService {
         Ok(view)
     }
 
-    pub fn templates(&self) -> Vec<TemplateDto> {
-        ProviderTemplate::ALL
-            .iter()
-            .map(|template| TemplateDto::from_template(*template))
-            .collect()
+    /// 只在用户主动查看更早历史时读取冷数据。
+    pub fn archive_usage(&self, provider_id: &str) -> Vec<DailyUsage> {
+        self.history.restore_archive(provider_id)
     }
 
+    /// 自动刷新只在应用启动后的一个刷新间隔之后触发；
+    /// 启动本身先展示本地历史，避免频繁重启反复请求接口。
     pub fn should_auto_refresh(&self) -> bool {
         let config = self.config.read().expect("配置锁未被污染");
         let timer = self.last_refresh.lock().expect("刷新时间锁未被污染");
@@ -225,6 +247,13 @@ impl QuotaService {
             !config.providers.is_empty(),
             self.refreshing.load(Ordering::SeqCst),
         )
+    }
+
+    pub fn templates(&self) -> Vec<TemplateDto> {
+        ProviderTemplate::ALL
+            .iter()
+            .map(|template| TemplateDto::from_template(*template))
+            .collect()
     }
 
     fn persist(&self, config: &WidgetConfig) -> Result<(), String> {
@@ -236,6 +265,7 @@ impl QuotaService {
     fn reload_state(&self, config: &WidgetConfig) {
         let mut state = self.state.write().expect("状态锁未被污染");
         state.set_providers_loading(config.providers.clone());
+        state.restore_history(self.history.as_ref());
         state.clear_notice();
     }
 }

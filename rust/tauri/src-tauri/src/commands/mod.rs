@@ -9,4 +9,4 @@ pub use config::{
     update_provider,
 };
 pub use deepseek::{close_deepseek_login, open_deepseek_login};
-pub use quota::{get_app_view, refresh_now, RefreshStartedDto};
+pub use quota::{get_app_view, load_archive_usage, refresh_now, RefreshStartedDto};

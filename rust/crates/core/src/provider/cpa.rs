@@ -4,7 +4,8 @@ use super::{integer_at, join_url, object_at, parse_body, text_at, value_at};
 use super::{AUTH_ERROR_MANAGEMENT_KEY, CPA_PARSING_ERROR, NETWORK_ERROR};
 use crate::config::ProviderConfig;
 use crate::domain::model::{
-    CardVariant, CpaUsageRange, QuotaSnapshot, UsageChannel, UsageStatistics,
+    display_zone, CardVariant, CpaUsageRange, DailyUsage, QuotaSnapshot, UsageChannel,
+    UsageStatistics,
 };
 use chrono::{DateTime, Utc};
 use serde_json::Value;
@@ -46,6 +47,18 @@ fn fetch_snapshot(
         usage_range("all", "全部", &total),
     ];
     snapshot.card_variant = CardVariant::CpaUsage;
+    let mut daily = series::daily_usage(&total);
+    let today = now.with_timezone(&display_zone()).date_naive();
+    if !daily.iter().any(|item| item.date == today) {
+        daily.push(DailyUsage {
+            date: today,
+            input_tokens: 0,
+            output_tokens: 0,
+            total_tokens: 0,
+            cost: None,
+        });
+    }
+    snapshot.daily_usage = daily;
     snapshot.updated_at = text_at(&total, GENERATED_AT)
         .and_then(|value| DateTime::parse_from_rfc3339(&value).ok())
         .map(|value| value.with_timezone(&Utc))
@@ -256,6 +269,19 @@ mod tests {
                 .ok()
                 .map(|value| value.with_timezone(&Utc))
         );
+        let aggregated = snapshot
+            .daily_usage
+            .iter()
+            .find(|day| day.date == chrono::NaiveDate::from_ymd_opt(2026, 11, 20).unwrap())
+            .expect("应聚合出 11-20 的每日用量");
+        assert_eq!(aggregated.input_tokens, 1000);
+        assert_eq!(aggregated.output_tokens, 1000);
+        assert_eq!(aggregated.total_tokens, 2000);
+        assert!(snapshot.daily_usage.iter().any(|day| {
+            day.date == Utc::now().with_timezone(&display_zone()).date_naive()
+                && day.total_tokens == 0
+        }));
+
         let requests = client.requests();
         assert!(requests
             .iter()

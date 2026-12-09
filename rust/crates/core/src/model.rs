@@ -212,6 +212,30 @@ impl AppState {
             .find(|provider| provider.id == provider_id)
     }
 
+    /// 用本地历史填充卡片；没有历史时保持加载态。
+    /// 历史数据带缺失日期时，卡片显示“已回退”并在 warning 中提示缺失范围。
+    pub fn restore_history(&mut self, history: &dyn crate::history::HistoryStore) {
+        self.cards = self
+            .providers
+            .iter()
+            .map(|provider| {
+                let Some(snapshot) = history.restore(&provider.id) else {
+                    return ProviderCard::from_snapshot(
+                        provider,
+                        &QuotaSnapshot::loading(&provider.id),
+                    );
+                };
+                ProviderCard::from_snapshot(provider, &snapshot)
+            })
+            .collect();
+    }
+
+    /// 刷新开始时优先展示已有历史，避免整屏回到“加载中”。
+    pub fn begin_refresh(&mut self, history: &dyn crate::history::HistoryStore) {
+        self.refreshing = true;
+        self.restore_history(history);
+    }
+
     pub fn set_providers_loading(&mut self, providers: Vec<ProviderConfig>) {
         self.cards = providers
             .iter()

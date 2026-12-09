@@ -39,6 +39,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::quota::get_app_view,
             commands::quota::refresh_now,
+            commands::quota::load_archive_usage,
             commands::config::add_provider,
             commands::config::update_provider,
             commands::config::delete_provider,

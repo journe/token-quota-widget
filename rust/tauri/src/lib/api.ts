@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   AppInfo,
   AppView,
+  DailyUsage,
   ProviderDraft,
   RefreshStarted,
   Template,
@@ -10,6 +11,8 @@ import type {
 export const api = {
   getAppView: () => invoke<AppView>("get_app_view"),
   refreshNow: () => invoke<RefreshStarted>("refresh_now"),
+  loadArchiveUsage: (providerId: string) =>
+    invoke<DailyUsage[]>("load_archive_usage", { providerId }),
   addProvider: (draft: ProviderDraft) =>
     invoke<AppView>("add_provider", { draft }),
   updateProvider: (draft: ProviderDraft) =>

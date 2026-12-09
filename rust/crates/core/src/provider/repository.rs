@@ -2,17 +2,23 @@ use super::fetch_provider;
 use super::http::HttpClient;
 use crate::config::WidgetConfig;
 use crate::domain::model::QuotaSnapshot;
+use crate::history::HistoryStore;
 use std::sync::Arc;
+
+const NETWORK_ERROR: &str = "网络请求失败";
 
 pub struct QuotaRepository {
     client: Arc<dyn HttpClient>,
+    history: Arc<dyn HistoryStore>,
 }
 
 impl QuotaRepository {
-    pub fn new(client: Arc<dyn HttpClient>) -> Self {
-        Self { client }
+    pub fn new(client: Arc<dyn HttpClient>, history: Arc<dyn HistoryStore>) -> Self {
+        Self { client, history }
     }
 
+    /// 拉取全部供应商，并把成功结果写入本地历史。
+    /// 有历史的供应商失败时回退到历史数据，并从重新加载的历史里解析本次错误。
     pub fn refresh_all(&self, config: &WidgetConfig) -> Vec<QuotaSnapshot> {
         let normalized = config.normalized();
         let ids = normalized
@@ -22,7 +28,7 @@ impl QuotaRepository {
             .collect::<Vec<_>>();
         let client = Arc::clone(&self.client);
 
-        std::thread::scope(|scope| {
+        let fresh = std::thread::scope(|scope| {
             let handles = normalized
                 .providers
                 .iter()
@@ -37,10 +43,14 @@ impl QuotaRepository {
                 .map(|(handle, provider_id)| {
                     handle
                         .join()
-                        .unwrap_or_else(|_| QuotaSnapshot::error(provider_id, "网络请求失败"))
+                        .unwrap_or_else(|_| QuotaSnapshot::error(provider_id, NETWORK_ERROR))
                 })
-                .collect()
-        })
+                .collect::<Vec<_>>()
+        });
+
+        // 成功与失败结果统一交给历史层批量处理：
+        // 一轮刷新结束后只提交一次，避免逐供应商重复写盘。
+        self.history.apply(&fresh)
     }
 }
 
@@ -48,6 +58,7 @@ impl QuotaRepository {
 mod tests {
     use super::*;
     use crate::domain::model::QuotaLoadState;
+    use crate::history::NoHistory;
     use crate::provider::http::HttpClient;
     use crate::provider::testing::FakeClient;
 
@@ -65,7 +76,7 @@ mod tests {
             .route("api.two", 401, "")
             .route("api.three", 200, r#"{"remaining":30}"#);
         let shared: Arc<dyn HttpClient> = Arc::new(client);
-        let repository = QuotaRepository::new(shared);
+        let repository = QuotaRepository::new(shared, Arc::new(NoHistory));
         let snapshots = repository.refresh_all(&config(
             r#"
             {"id":"one","name":"A","type":"onetoken","baseUrl":"https://api.one","endpoint":"/q","apiKey":"k"},
@@ -92,7 +103,7 @@ mod tests {
     #[test]
     fn reports_unknown_provider_type() {
         let client: Arc<dyn HttpClient> = Arc::new(FakeClient::new());
-        let repository = QuotaRepository::new(client);
+        let repository = QuotaRepository::new(client, Arc::new(NoHistory));
         let snapshots =
             repository.refresh_all(&config(r#"{"id":"x","name":"X","type":"unknown"}"#));
         assert_eq!(

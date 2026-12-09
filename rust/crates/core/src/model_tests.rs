@@ -175,3 +175,49 @@ fn reorder_provider_ignores_out_of_range_source() {
     let mut state = AppState::demo("demo".into());
     assert!(!state.reorder_provider(9, 0));
 }
+
+#[test]
+fn history_restore_fills_cards_without_network() {
+    use crate::history::{FileHistoryStore, HistoryStore};
+
+    let unique = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("时间有效")
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!("tqw-model-{}-{unique}-dir", std::process::id()));
+    let store = FileHistoryStore::new(path.clone());
+    let today = crate::history::today();
+    let past = today - chrono::Duration::days(1);
+    let entry = |date, input| DailyUsage {
+        date,
+        input_tokens: input,
+        output_tokens: input / 2,
+        total_tokens: input + input / 2,
+        cost: Some(0.1),
+    };
+    let mut first = QuotaSnapshot::success("a");
+    first.daily_usage = vec![entry(past, 10)];
+    store.merge(&first);
+
+    let config = parse_config(
+        r#"{"refreshIntervalMinutes":5,"providers":[{"id":"a","name":"A","type":"custom-json"}]}"#,
+    )
+    .expect("配置应可解析");
+    let mut state = AppState::from_config(&config, "test".into());
+    state.restore_history(&store);
+    // 历史里只有昨天，今天尚未成功：展示昨日数据，并为今天保留零值占位。
+    assert_eq!(state.cards[0].status, CardStatus::Success);
+    assert_eq!(state.cards[0].badge, "已回退");
+    assert_eq!(state.cards[0].daily_usage.len(), 2);
+    assert_eq!(state.cards[0].daily_usage[1].date, today);
+    assert_eq!(state.cards[0].daily_usage[1].total_tokens, 0);
+
+    let mut second = QuotaSnapshot::success("a");
+    second.daily_usage = vec![entry(past, 10), entry(today, 20)];
+    store.merge(&second);
+    state.restore_history(&store);
+    assert_eq!(state.cards[0].status, CardStatus::Success);
+    assert_eq!(state.cards[0].badge, "正常");
+    assert_eq!(state.cards[0].daily_usage.len(), 2);
+    let _ = std::fs::remove_dir_all(path);
+}

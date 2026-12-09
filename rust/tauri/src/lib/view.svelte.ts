@@ -108,7 +108,6 @@ export function createViewState() {
     } finally {
       loading = false;
     }
-    void refresh();
   }
 
   async function dispose() {

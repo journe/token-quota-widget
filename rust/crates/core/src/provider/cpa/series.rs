@@ -1,5 +1,5 @@
 use super::super::{integer_at, text_at, value_at};
-use crate::domain::model::{display_zone, CpaModelUsage, CpaUsagePoint};
+use crate::domain::model::{display_zone, CpaModelUsage, CpaUsagePoint, DailyUsage};
 use chrono::{DateTime, FixedOffset, TimeZone};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -10,6 +10,29 @@ struct SeriesEntry {
     input_tokens: i64,
     output_tokens: i64,
     total_tokens: i64,
+}
+
+/// 把全部区间的 model_series 按展示时区聚合为每日用量。
+pub(super) fn daily_usage(root: &Value) -> Vec<DailyUsage> {
+    let zone = display_zone();
+    let mut days: BTreeMap<chrono::NaiveDate, DailyUsage> = BTreeMap::new();
+    for entry in collect_entries(root) {
+        let Some(value) = DateTime::from_timestamp(entry.timestamp, 0) else {
+            continue;
+        };
+        let date = value.with_timezone(&zone).date_naive();
+        let day = days.entry(date).or_insert_with(|| DailyUsage {
+            date,
+            input_tokens: 0,
+            output_tokens: 0,
+            total_tokens: 0,
+            cost: None,
+        });
+        day.input_tokens += entry.input_tokens;
+        day.output_tokens += entry.output_tokens;
+        day.total_tokens += entry.total_tokens;
+    }
+    days.into_values().collect()
 }
 
 pub(super) fn usage_points(root: &Value, range_key: &str) -> Vec<CpaUsagePoint> {

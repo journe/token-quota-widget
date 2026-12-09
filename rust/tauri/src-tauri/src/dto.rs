@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use token_quota_core::config::{CustomJsonMapping, ProviderConfig};
+use token_quota_core::domain::model::DailyUsage;
 use token_quota_core::editor::ProviderTemplate;
 use token_quota_core::model::{AppState, CardStatus, ProviderCard};
 
@@ -55,6 +56,18 @@ pub struct DailyUsageDto {
     pub output: i64,
     pub total: i64,
     pub cost: Option<f64>,
+}
+
+impl From<&DailyUsage> for DailyUsageDto {
+    fn from(day: &DailyUsage) -> Self {
+        Self {
+            date: day.date.format("%Y-%m-%d").to_string(),
+            input: day.input_tokens,
+            output: day.output_tokens,
+            total: day.total_tokens,
+            cost: day.cost,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
