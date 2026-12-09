@@ -142,7 +142,7 @@ pub fn restored_snapshot(
     };
     snapshot.total_amount = record.total_amount;
     snapshot.currency = record.currency.clone();
-    snapshot.today_usage = if cpa {
+    snapshot.today_usage = if cpa || !has_daily {
         record.today_usage.clone()
     } else {
         today_entry.as_ref().map(|day| today_stats(day, record))

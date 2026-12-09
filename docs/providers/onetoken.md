@@ -90,7 +90,7 @@ Authorization: Bearer <API_KEY>
 
 ## Token 用量字段
 
-适配器会完整解析 `usage.today` 与 `usage.total`，并在卡片中按“今日 / 累计”两列展示：
+适配器会完整解析 `usage.today` 与 `usage.total`，在卡片中展示今日与累计消费；同时解析顶层 `daily_usage` 数组，用与 CPA 卡片一致的玻璃质感柱状图展示每日 Token 用量。
 
 | 字段 | 展示名 | 说明 |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ Authorization: Bearer <API_KEY>
 | `total_tokens` | 总 Tokens | 输入、输出与缓存统计的总量 |
 
 Tokens 数值使用 `K/M/B` 紧凑格式展示，例如 `1.3K`、`23.5M`、`16B`；请求数保留千分位。
-`cache_creation_tokens`、`cache_read_tokens` 与 `cost` 会随响应一起解析，但当前卡片不展示。
+`cache_creation_tokens`、`cache_read_tokens` 与 `cost` 会随响应一起解析；柱状图把 `total_tokens - input_tokens - output_tokens` 的部分合并为“缓存”段展示。
 
 示例：
 
@@ -130,11 +130,30 @@ Tokens 数值使用 `K/M/B` 紧凑格式展示，例如 `1.3K`、`23.5M`、`16B`
 }
 ```
 
+### 每日用量图表
+
+`daily_usage` 为按日数组，每项至少包含 `date`、`input_tokens`、`output_tokens`、`total_tokens` 与 `actual_cost`：
+
+```json
+{
+  "date": "2026-11-29",
+  "requests": 3,
+  "input_tokens": 75,
+  "output_tokens": 321,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "total_tokens": 396,
+  "cost": 0.0010396,
+  "actual_cost": 0.0002823
+}
+```
+
+卡片图表按 `date` 展示每日输入、输出与缓存 Tokens，并可在 `7d / 30d / 全部` 之间切换；所选周期会按供应商分别记忆。`actual_cost` 作为每日消费写入历史，离线启动时仍可恢复图表。首次启动若历史中只有余额快照、没有每日明细，卡片会保留余额与今日/累计摘要，并提示刷新后显示每日用量。
+
 其他返回字段：
 
 - `usage.average_duration_ms`：平均耗时，当前未展示。
 - `model_stats`：模型分组统计，当前未展示。
-- `daily_usage`：按日统计，当前未展示。
 
 ## 配置格式
 

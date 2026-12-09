@@ -1,10 +1,12 @@
 use super::http::{HttpClient, HttpRequest};
 use super::{
-    integer_at, join_url, number_at, object_at, parse_body, AUTH_ERROR_API_KEY, NETWORK_ERROR,
-    PARSING_ERROR,
+    integer_at, join_url, number_at, object_at, parse_body, text_at, AUTH_ERROR_API_KEY,
+    NETWORK_ERROR, PARSING_ERROR,
 };
 use crate::config::ProviderConfig;
-use crate::domain::model::{QuotaSnapshot, UsageStatistics};
+use crate::domain::model::{
+    parse_local_date, CardVariant, DailyUsage, QuotaSnapshot, UsageStatistics,
+};
 use serde_json::Value;
 
 const CURRENCY: &str = "CNY";
@@ -55,7 +57,35 @@ fn build_snapshot(config: &ProviderConfig, root: &Value) -> Result<QuotaSnapshot
     snapshot.currency = Some(CURRENCY.to_string());
     snapshot.today_usage = usage.and_then(|usage| usage_statistics(usage, "today"));
     snapshot.total_usage = usage.and_then(|usage| usage_statistics(usage, "total"));
+    snapshot.daily_usage = daily_usage(root);
+    snapshot.card_variant = CardVariant::OneToken;
     Ok(snapshot)
+}
+
+fn daily_usage(root: &Value) -> Vec<DailyUsage> {
+    let Some(entries) = root.get("daily_usage").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    let mut days = entries
+        .iter()
+        .filter_map(|entry| {
+            let date = text_at(entry, "date").and_then(|value| parse_local_date(&value))?;
+            let input_tokens = integer_at(entry, "input_tokens").unwrap_or(0);
+            let output_tokens = integer_at(entry, "output_tokens").unwrap_or(0);
+            let total_tokens =
+                integer_at(entry, "total_tokens").unwrap_or(input_tokens + output_tokens);
+            let cost = number_at(entry, "actual_cost").or_else(|| number_at(entry, "cost"));
+            Some(DailyUsage {
+                date,
+                input_tokens,
+                output_tokens,
+                total_tokens,
+                cost,
+            })
+        })
+        .collect::<Vec<_>>();
+    days.sort_by_key(|day| day.date);
+    days
 }
 
 fn usage_statistics(root: &Value, key: &str) -> Option<UsageStatistics> {
@@ -78,6 +108,7 @@ mod tests {
     use crate::provider::http::HttpResponse;
     use crate::provider::testing::FakeClient;
     use crate::provider::{as_integer, as_number};
+    use chrono::NaiveDate;
     use serde_json::json;
 
     fn config() -> ProviderConfig {
@@ -110,6 +141,7 @@ mod tests {
         assert_eq!(snapshot.remaining_amount, Some(371.58));
         assert_eq!(snapshot.total_amount, Some(500.0));
         assert_eq!(snapshot.currency.as_deref(), Some("CNY"));
+        assert_eq!(snapshot.card_variant, CardVariant::OneToken);
         assert_eq!(
             snapshot.today_usage.as_ref().unwrap().total_tokens,
             Some(1280)
@@ -121,6 +153,47 @@ mod tests {
             request.headers[0],
             ("Authorization".into(), "Bearer secret-key".into())
         );
+    }
+
+    #[test]
+    fn parses_daily_usage_in_date_order_and_marks_onetoken_variant() {
+        let body = json!({
+            "remaining": 18.25,
+            "daily_usage": [
+                {
+                    "date": "2026-12-09",
+                    "input_tokens": "2000",
+                    "output_tokens": "300",
+                    "total_tokens": "2300",
+                    "actual_cost": 0.23
+                },
+                {
+                    "date": "2026-12-08",
+                    "input_tokens": 1000,
+                    "output_tokens": 200,
+                    "cache_read_tokens": 800,
+                    "total_tokens": 2000,
+                    "actual_cost": 0.12
+                }
+            ],
+            "usage": {"total": {"actual_cost": 0.35}}
+        });
+        let client = FakeClient::new().route("/quota", 200, body.to_string());
+        let snapshot = fetch(&client, &config());
+        assert_eq!(snapshot.card_variant, CardVariant::OneToken);
+        assert_eq!(snapshot.daily_usage.len(), 2);
+        assert_eq!(
+            snapshot.daily_usage[0].date,
+            NaiveDate::from_ymd_opt(2026, 12, 8).unwrap()
+        );
+        assert_eq!(snapshot.daily_usage[0].total_tokens, 2000);
+        assert_eq!(snapshot.daily_usage[0].cost, Some(0.12));
+        assert_eq!(
+            snapshot.daily_usage[1].date,
+            NaiveDate::from_ymd_opt(2026, 12, 9).unwrap()
+        );
+        assert_eq!(snapshot.daily_usage[1].input_tokens, 2000);
+        assert_eq!(snapshot.daily_usage[1].total_tokens, 2300);
     }
 
     #[test]

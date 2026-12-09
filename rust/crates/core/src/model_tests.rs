@@ -71,6 +71,26 @@ fn deepseek_platform_cards_use_a_distinct_variant_and_period_label() {
 }
 
 #[test]
+fn onetoken_cards_use_the_dedicated_usage_variant() {
+    let config =
+        parse_config(r#"{"providers":[{"id":"one","name":"OneToken","type":"onetoken"}]}"#)
+            .expect("配置应可解析");
+    let mut state = AppState::from_config(&config, "test".into());
+    assert_eq!(
+        state.cards[0].variant,
+        crate::domain::model::CardVariant::OneToken
+    );
+    let mut snapshot = QuotaSnapshot::success("one");
+    snapshot.remaining_amount = Some(12.5);
+    state.apply_snapshots(&[snapshot]);
+    assert_eq!(
+        state.cards[0].variant,
+        crate::domain::model::CardVariant::OneToken
+    );
+    assert_eq!(state.cards[0].usage_total_label, "累计");
+}
+
+#[test]
 fn fallback_warning_is_exposed_on_the_card() {
     let config = parse_config(
         r#"{"providers":[{"id":"ds","name":"DeepSeek","type":"custom-json","apiKey":"k"}]}"#,

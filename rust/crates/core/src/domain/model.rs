@@ -6,6 +6,7 @@ pub enum CardVariant {
     Default,
     DeepSeekPlatform,
     CpaUsage,
+    OneToken,
 }
 
 #[derive(Clone, Debug, PartialEq)]

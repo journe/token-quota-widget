@@ -154,6 +154,7 @@ impl CardVariantValue {
         match self.0.as_str() {
             "deepseek-platform" => crate::domain::model::CardVariant::DeepSeekPlatform,
             "cpa-usage" => crate::domain::model::CardVariant::CpaUsage,
+            "onetoken" => crate::domain::model::CardVariant::OneToken,
             _ => crate::domain::model::CardVariant::Default,
         }
     }
@@ -167,6 +168,7 @@ impl From<&QuotaSnapshot> for CardVariantValue {
                 CardVariant::Default => "default",
                 CardVariant::DeepSeekPlatform => "deepseek-platform",
                 CardVariant::CpaUsage => "cpa-usage",
+                CardVariant::OneToken => "onetoken",
             }
             .to_string(),
         )

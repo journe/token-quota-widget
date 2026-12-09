@@ -1,15 +1,15 @@
 <script lang="ts">
-  import type { CpaRange } from "../usage-range";
+  import type { PeriodRange } from "../usage-range";
 
-  const RANGES: { value: CpaRange; label: string }[] = [
+  const RANGES: { value: PeriodRange; label: string }[] = [
     { value: 7, label: "7d" },
     { value: 30, label: "30d" },
     { value: "all", label: "全部" },
   ];
 
   interface Props {
-    range: CpaRange;
-    onSelect: (range: CpaRange) => void;
+    range: PeriodRange;
+    onSelect: (range: PeriodRange) => void;
   }
 
   let { range, onSelect }: Props = $props();

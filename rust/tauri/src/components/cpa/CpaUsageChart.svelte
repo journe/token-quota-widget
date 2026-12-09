@@ -9,7 +9,7 @@
     type CpaRange,
   } from "../usage-range";
   import CpaLegendInfo from "./CpaLegendInfo.svelte";
-  import CpaPeriodSwitcher from "./CpaPeriodSwitcher.svelte";
+  import PeriodSwitcher from "../usage/PeriodSwitcher.svelte";
 
   const MODEL_COLORS = [
     "#8b7cf6",
@@ -113,7 +113,7 @@
     </div>
     <div class="actions">
       <CpaLegendInfo models={legendModels} />
-      <CpaPeriodSwitcher range={range} onSelect={selectRange} />
+      <PeriodSwitcher range={range} onSelect={selectRange} />
     </div>
   </header>
 

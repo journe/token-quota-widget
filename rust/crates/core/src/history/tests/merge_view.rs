@@ -221,9 +221,34 @@ fn offline_restore_keeps_amounts_for_cpa_and_plain_providers() {
     plain.used_amount = Some(128.42);
     plain.total_amount = Some(500.0);
     plain.currency = Some("CNY".to_string());
+    plain.today_usage = Some(UsageStatistics {
+        actual_cost: Some(1.5),
+        total_tokens: Some(1280),
+        ..UsageStatistics::default()
+    });
+    plain.total_usage = Some(UsageStatistics {
+        actual_cost: Some(20.0),
+        total_tokens: Some(2_000_000),
+        ..UsageStatistics::default()
+    });
     let mut plain_history = ProviderHistory::new("one");
     merge_snapshot(&mut plain_history, &plain, now());
     let restored = crate::history::file_store::restore_for_test(&plain_history, now());
     assert_eq!(restored.used_amount, Some(128.42));
     assert_eq!(restored.remaining_amount, Some(371.58));
+    assert_eq!(
+        restored
+            .today_usage
+            .as_ref()
+            .and_then(|usage| usage.total_tokens),
+        Some(1280)
+    );
+    assert_eq!(
+        restored
+            .total_usage
+            .as_ref()
+            .and_then(|usage| usage.total_tokens),
+        Some(2_000_000)
+    );
+    assert_eq!(crate::domain::display::usage_rows(&restored).len(), 5);
 }

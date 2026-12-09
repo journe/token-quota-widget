@@ -3,6 +3,7 @@ import type { Card, CardVariant } from "../../lib/types";
 import DefaultCardBody from "./bodies/DefaultCardBody.svelte";
 import DeepSeekPlatformBody from "./bodies/DeepSeekPlatformBody.svelte";
 import CpaUsageBody from "./bodies/CpaUsageBody.svelte";
+import OnetokenUsageBody from "./bodies/OnetokenUsageBody.svelte";
 
 export interface CardVariantDefinition {
   component: Component<{ card: Card }>;
@@ -25,6 +26,11 @@ export const cardVariants: Record<CardVariant, CardVariantDefinition> = {
   "cpa-usage": {
     component: CpaUsageBody,
     tag: "本机",
+    cardStyle: USAGE_CARD_STYLE,
+  },
+  onetoken: {
+    component: OnetokenUsageBody,
+    tag: "中转",
     cardStyle: USAGE_CARD_STYLE,
   },
 };

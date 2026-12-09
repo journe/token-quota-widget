@@ -66,5 +66,14 @@ fn now() -> DateTime<Utc> {
     DateTime::from_timestamp(1_796_781_600, 0).unwrap()
 }
 
+#[test]
+fn onetoken_variant_roundtrips_through_history() {
+    let mut snapshot = QuotaSnapshot::success("one");
+    snapshot.card_variant = CardVariant::OneToken;
+    let value = CardVariantValue::from(&snapshot);
+    assert_eq!(value.0, "onetoken");
+    assert_eq!(value.as_card_variant(), CardVariant::OneToken);
+}
+
 mod file_store;
 mod merge_view;

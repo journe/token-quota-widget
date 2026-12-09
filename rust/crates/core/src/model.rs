@@ -79,7 +79,7 @@ impl ProviderCard {
                 .to_string()
             },
             remaining_percent: remaining_percent(snapshot),
-            variant: snapshot.card_variant,
+            variant: card_variant(provider, snapshot),
             usage_total_label: if snapshot.card_variant == CardVariant::DeepSeekPlatform {
                 "近 30 天"
             } else {
@@ -285,6 +285,14 @@ impl AppState {
             Some(instant) => format!("上次更新 {}", display::time(instant)),
             None => "上次 --:--".to_string(),
         }
+    }
+}
+
+fn card_variant(provider: &ProviderConfig, snapshot: &QuotaSnapshot) -> CardVariant {
+    if provider.provider_type == "onetoken" && snapshot.card_variant == CardVariant::Default {
+        CardVariant::OneToken
+    } else {
+        snapshot.card_variant
     }
 }
 

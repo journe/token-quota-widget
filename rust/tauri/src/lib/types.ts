@@ -7,7 +7,11 @@ export interface CustomJsonMapping {
 }
 
 export type CardStatus = "success" | "loading" | "error";
-export type CardVariant = "default" | "deepseek-platform" | "cpa-usage";
+export type CardVariant =
+  | "default"
+  | "deepseek-platform"
+  | "cpa-usage"
+  | "onetoken";
 
 export interface QuotaWindowRow {
   label: string;

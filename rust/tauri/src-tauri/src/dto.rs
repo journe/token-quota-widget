@@ -204,6 +204,7 @@ impl CardDto {
                     "deepseek-platform".to_string()
                 }
                 token_quota_core::domain::model::CardVariant::CpaUsage => "cpa-usage".to_string(),
+                token_quota_core::domain::model::CardVariant::OneToken => "onetoken".to_string(),
                 token_quota_core::domain::model::CardVariant::Default => "default".to_string(),
             },
             usage_total_label: card.usage_total_label.clone(),

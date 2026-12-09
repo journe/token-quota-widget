@@ -1,10 +1,14 @@
 export type UsageRange = 1 | 7 | 30;
-export type CpaRange = 7 | 30 | "all";
+export type PeriodRange = 7 | 30 | "all";
+export type CpaRange = PeriodRange;
+export type OneTokenRange = PeriodRange;
 
 const TIME_KEY_PREFIX = "token-quota:deepseek-usage-range:";
 const CPA_KEY_PREFIX = "token-quota:cpa-usage-range:";
+const ONETOKEN_KEY_PREFIX = "token-quota:onetoken-usage-range:";
 const DEFAULT_USAGE_RANGE: UsageRange = 30;
 const DEFAULT_CPA_RANGE: CpaRange = "all";
+const DEFAULT_ONETOKEN_RANGE: OneTokenRange = 30;
 
 function storage(): Storage | null {
   try {
@@ -52,4 +56,20 @@ export function loadCpaRange(providerId: string): CpaRange {
 
 export function saveCpaRange(providerId: string, range: CpaRange): void {
   write(CPA_KEY_PREFIX + providerId, String(range));
+}
+
+export function loadOneTokenRange(providerId: string): OneTokenRange {
+  const raw = read(ONETOKEN_KEY_PREFIX + providerId);
+  if (raw === "all") {
+    return "all";
+  }
+  const value = Number(raw);
+  return value === 7 || value === 30 ? value : DEFAULT_ONETOKEN_RANGE;
+}
+
+export function saveOneTokenRange(
+  providerId: string,
+  range: OneTokenRange,
+): void {
+  write(ONETOKEN_KEY_PREFIX + providerId, String(range));
 }
